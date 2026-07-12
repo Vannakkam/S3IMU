@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>IMU BLE Dashboard</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BCMCH BLE Sensor Hub</title>
 <style>
   :root {
     --bg: #0f1115;
@@ -14,27 +15,51 @@
     --text: #e6e9ef;
     --muted: #8a91a3;
   }
-  * { box-sizing: border-box; }
+  * { 
+    box-sizing: border-box; 
+  }
   body {
     margin: 0;
-    font-family: -apple-system, Segoe UI, Roboto, sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     background: var(--bg);
     color: var(--text);
-    padding: 24px;
+    padding: 16px;
+    font-size: 16px; /* Prevent iOS auto-zoom on focus */
+    -webkit-font-smoothing: antialiased;
   }
-  h1 { font-size: 1.3rem; margin: 0 0 4px; }
-  .sub { color: var(--muted); font-size: 0.85rem; margin-bottom: 20px; }
+  h1 { 
+    font-size: 1.4rem; 
+    margin: 0 0 4px; 
+  }
+  .sub { 
+    color: var(--muted); 
+    font-size: 0.9rem; 
+    margin-bottom: 20px; 
+  }
 
   .grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 16px;
+    grid-template-columns: 1fr; /* Stack on mobile */
+    gap: 12px;
     max-width: 760px;
+    margin: 0 auto;
   }
+
+  /* Switch to 2 columns on wider screens */
+  @media (min-width: 640px) {
+    body {
+      padding: 24px;
+    }
+    .grid {
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+  }
+
   .panel {
     background: var(--panel);
     border: 1px solid var(--border);
-    border-radius: 10px;
+    border-radius: 12px;
     padding: 16px;
   }
   .panel h2 {
@@ -42,53 +67,100 @@
     text-transform: uppercase;
     letter-spacing: 0.05em;
     color: var(--muted);
-    margin: 0 0 10px;
+    margin: 0 0 12px;
   }
 
-  .stat { display: flex; justify-content: space-between; padding: 4px 0; font-size: 0.95rem; }
-  .stat .val { font-weight: 600; }
+  .stat { 
+    display: flex; 
+    justify-content: space-between; 
+    align-items: center;
+    padding: 6px 0; 
+    font-size: 1rem;
+    border-bottom: 1px solid rgba(255,255,255,0.03);
+  }
+  .stat:last-child {
+    border-bottom: none;
+  }
+  .stat .val { 
+    font-weight: 600; 
+    text-align: right;
+    word-break: break-all;
+  }
   .val.bad { color: var(--bad); }
   .val.good { color: var(--good); }
 
-  .btns { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 4px; }
+  .btns { 
+    display: flex; 
+    flex-direction: column; /* Stack buttons on mobile */
+    gap: 10px; 
+    margin-top: 8px;
+  }
+  
+  @media (min-width: 640px) {
+    .btns { 
+      flex-direction: row; 
+      flex-wrap: wrap;
+    }
+  }
+
   button {
-    flex: 1 1 auto;
-    min-width: 130px;
-    padding: 10px 14px;
-    border-radius: 8px;
+    width: 100%;
+    padding: 14px 16px;
+    border-radius: 10px;
     border: 1px solid var(--border);
     background: #20242e;
     color: var(--text);
-    font-size: 0.9rem;
+    font-size: 1rem;
+    font-weight: 500;
     cursor: pointer;
-    transition: background 0.15s;
+    transition: background 0.15s, transform 0.1s;
+    -webkit-tap-highlight-color: transparent;
   }
+  
+  @media (min-width: 640px) {
+    button {
+      width: auto;
+      flex: 1 1 auto;
+      min-width: 130px;
+      padding: 12px 16px;
+    }
+  }
+
   button:hover:not(:disabled) { background: #2a2f3c; }
+  button:active:not(:disabled) { transform: scale(0.98); }
   button:disabled { opacity: 0.4; cursor: not-allowed; }
   button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
   button.danger { background: #3a1f24; border-color: #5a2a30; color: #ff9a9a; }
 
   #connDot {
-    display: inline-block; width: 9px; height: 9px; border-radius: 50%;
-    background: var(--bad); margin-right: 6px;
+    display: inline-block; 
+    width: 10px; 
+    height: 10px; 
+    border-radius: 50%;
+    background: var(--bad); 
+    margin-right: 8px;
+    vertical-align: middle;
   }
   #connDot.on { background: var(--good); }
 
   .log {
     grid-column: 1 / -1;
-    font-family: ui-monospace, Menlo, Consolas, monospace;
-    font-size: 0.78rem;
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 0.85rem;
+    line-height: 1.4;
     color: var(--muted);
-    max-height: 140px;
+    max-height: 200px;
     overflow-y: auto;
     white-space: pre-wrap;
+    word-break: break-all;
+    -webkit-overflow-scrolling: touch;
   }
 </style>
 </head>
 <body>
 
-<h1>IMU BLE Dashboard</h1>
-<div class="sub">XIAO ESP32C3 + MPU6050 &middot; 200&nbsp;Hz &middot; Web Bluetooth</div>
+<h1>BCMCH BLE Sensor Hub</h1>
+<div class="sub" id="epochTimeDisplay" style="text-align: center; font-size: 1.1rem; color: var(--text);">Epoch Time: --</div>
 
 <div class="grid">
 
@@ -96,7 +168,7 @@
     <h2>Connection</h2>
     <div class="stat"><span><span id="connDot"></span>Status</span><span class="val" id="connStatus">Disconnected</span></div>
     <div class="stat"><span>Recording</span><span class="val" id="recStatus">No</span></div>
-    <div class="btns" style="margin-top:12px;">
+    <div class="btns">
       <button id="btnConnect" class="primary">Connect to IMU</button>
     </div>
   </div>
@@ -255,6 +327,10 @@ function onDataPacket(event) {
     });
   }
 
+  if (imuRows.length > 0) {
+    $('epochTimeDisplay').textContent = 'Epoch Time: ' + imuRows[imuRows.length - 1].epochMs;
+  }
+
   rowsReceived += count;
   expectedNextIndex = firstIndex + count;
   updateStats();
@@ -267,6 +343,7 @@ function onStatusPacket(event) {
   const tempC = view.getInt16(4, true) / 100.0;
   tempRows.push({ epochMs: recordStartEpoch + relMs, tempC });
   $('lastTemp').textContent = tempC.toFixed(2) + ' °C';
+  $('epochTimeDisplay').textContent = 'Epoch Time: ' + (recordStartEpoch + relMs);
   log(`Temperature update: ${tempC.toFixed(2)} °C`);
 }
 
@@ -301,6 +378,7 @@ async function resetData() {
   rowsLost = 0;
   updateStats();
   $('lastTemp').textContent = '—';
+  $('epochTimeDisplay').textContent = 'Epoch Time: --';
   if (cmdChar) {
     try { await cmdChar.writeValue(new Uint8Array([CMD_RESET])); } catch (e) {}
   }
@@ -339,17 +417,17 @@ function downloadCSV() {
 // ---------------------------------------------------------------------
 // Wire up buttons
 // ---------------------------------------------------------------------
-$('btnConnect').addEventListener('click', () => {
+ $('btnConnect').addEventListener('click', () => {
   if (device && device.gatt.connected) {
     device.gatt.disconnect();
   } else {
     connect();
   }
 });
-$('btnStart').addEventListener('click', startRecording);
-$('btnStop').addEventListener('click', stopRecording);
-$('btnReset').addEventListener('click', resetData);
-$('btnDownload').addEventListener('click', downloadCSV);
+ $('btnStart').addEventListener('click', startRecording);
+ $('btnStop').addEventListener('click', stopRecording);
+ $('btnReset').addEventListener('click', resetData);
+ $('btnDownload').addEventListener('click', downloadCSV);
 
 if (!navigator.bluetooth) {
   log('Web Bluetooth is not available in this browser. Use Chrome or Edge on desktop/Android.');
