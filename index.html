@@ -160,7 +160,7 @@
 <body>
 
 <h1>BCMCH BLE Sensor Hub</h1>
-<div class="sub" id="epochTimeDisplay" style="text-align: center; font-size: 1.1rem; color: var(--text);">Epoch Time: --</div>
+<div class="sub" id="epochTimeDisplay" style="text-align: center; font-size: 1.1rem; color: var(--text);">Date &amp; Time: --</div>
 
 <div class="grid">
 
@@ -328,7 +328,7 @@ function onDataPacket(event) {
   }
 
   if (imuRows.length > 0) {
-    $('epochTimeDisplay').textContent = 'Epoch Time: ' + imuRows[imuRows.length - 1].epochMs;
+    $('epochTimeDisplay').textContent = 'Date & Time: ' + new Date(imuRows[imuRows.length - 1].epochMs).toLocaleString();
   }
 
   rowsReceived += count;
@@ -343,7 +343,7 @@ function onStatusPacket(event) {
   const tempC = view.getInt16(4, true) / 100.0;
   tempRows.push({ epochMs: recordStartEpoch + relMs, tempC });
   $('lastTemp').textContent = tempC.toFixed(2) + ' °C';
-  $('epochTimeDisplay').textContent = 'Epoch Time: ' + (recordStartEpoch + relMs);
+  $('epochTimeDisplay').textContent = 'Date & Time: ' + new Date(recordStartEpoch + relMs).toLocaleString();
   log(`Temperature update: ${tempC.toFixed(2)} °C`);
 }
 
@@ -378,7 +378,7 @@ async function resetData() {
   rowsLost = 0;
   updateStats();
   $('lastTemp').textContent = '—';
-  $('epochTimeDisplay').textContent = 'Epoch Time: --';
+  $('epochTimeDisplay').textContent = 'Date & Time: --';
   if (cmdChar) {
     try { await cmdChar.writeValue(new Uint8Array([CMD_RESET])); } catch (e) {}
   }
