@@ -58,3 +58,744 @@
   button.danger:hover:not(:disabled) { background: var(--err); color: #fff; }
   button.success { border-color: var(--accent2); color: var(--accent2); }
   button.success:hover:not(:disabled) { background: var(--accent2); color: #fff; }
+  button.small { font-size: 15px; min-height: 42px; padding: 9px 14px; }
+
+  main { padding: 20px 22px 60px; max-width: 1500px; margin: 0 auto; }
+  .grid { display: grid; gap: 16px; }
+  .grid.cols-4 { grid-template-columns: repeat(4, 1fr); }
+  @media (max-width: 1100px) { .grid.cols-4 { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 640px) { .grid.cols-4 { grid-template-columns: 1fr; } }
+
+  .card { background: var(--panel); border: 2px solid var(--border); border-radius: 14px; padding: 18px 20px; }
+  .card h3 { margin: 0 0 14px; font-size: 14px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+  .metric { font-family: "JetBrains Mono", monospace; font-size: 34px; font-weight: 700; }
+  .metric .unit { font-size: 18px; color: var(--muted); font-weight: 500; margin-left: 6px; }
+  .metric-row { display: flex; justify-content: space-between; align-items: baseline; padding: 4px 0; }
+  .metric-row .label { font-size: 17px; font-weight: 600; color: var(--muted); }
+  .metric-row .val { font-family: "JetBrains Mono", monospace; font-size: 22px; font-weight: 600; }
+  .axis-x { color: var(--x); } .axis-y { color: var(--y); } .axis-z { color: var(--z); }
+
+  canvas { display: block; width: 100%; height: 240px; border-radius: 10px; background: var(--panel2); }
+  .legend { display: flex; gap: 18px; margin-top: 10px; font-size: 16px; font-weight: 600; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 7px; }
+  .legend i { width: 16px; height: 4px; border-radius: 2px; display: inline-block; }
+
+  .log {
+    background: var(--panel2); border: 2px solid var(--border); border-radius: 10px;
+    padding: 12px 14px; height: 180px; overflow-y: auto;
+    font-family: "JetBrains Mono", monospace; font-size: 14px; line-height: 1.55;
+    color: var(--muted);
+  }
+  .log .t { color: var(--muted); }
+  .log .err { color: var(--err); font-weight: 600; }
+  .log .ok { color: var(--accent2); font-weight: 600; }
+  .log .info { color: var(--accent); font-weight: 600; }
+
+  .controls { display: flex; flex-wrap: wrap; gap: 12px; }
+  .banner {
+    padding: 16px 18px; border-radius: 12px; margin-bottom: 18px;
+    font-size: 18px; font-weight: 600; border: 2px solid var(--border); background: var(--panel);
+  }
+  .banner.warn { border-color: var(--warn); color: var(--warn); background: color-mix(in srgb, var(--warn) 10%, var(--panel)); }
+  .banner.err { border-color: var(--err); color: var(--err); background: color-mix(in srgb, var(--err) 10%, var(--panel)); }
+  .banner.ok { border-color: var(--accent2); color: var(--accent2); background: color-mix(in srgb, var(--accent2) 10%, var(--panel)); }
+
+  .sensor-card { background: var(--panel); border: 2px solid var(--border); border-radius: 14px; padding: 16px 18px; margin-bottom: 16px; }
+  .sensor-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+  .sensor-head .mac { font-family: "JetBrains Mono", monospace; font-size: 17px; font-weight: 700; }
+  .sensor-head .name { font-size: 17px; font-weight: 700; }
+  .sensor-head .badge {
+    font-size: 13px; font-weight: 700; padding: 4px 10px; border-radius: 999px;
+    border: 2px solid var(--border); color: var(--muted);
+  }
+  .sensor-head .badge.on { border-color: var(--accent2); color: var(--accent2); }
+  .sensor-head .badge.rec { border-color: var(--err); color: var(--err); }
+  .sensor-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  @media (max-width: 900px) { .sensor-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>XIAO <span>IMU</span> Studio</h1>
+  <span class="pill" id="connPill"><span class="dot"></span><span id="connText">No sensors</span></span>
+  <span class="pill" id="recPill"><span class="dot"></span><span id="recText">Idle</span></span>
+  <div class="spacer"></div>
+  <button class="small" id="btnTheme">Dark mode</button>
+</header>
+
+<main>
+  <div id="banner" class="banner" style="display:none"></div>
+
+  <div class="card" style="margin-bottom:18px">
+    <h3>Workflow — 1. Pair · 2. Start Recording · 3. Stop Recording · 4. Refresh Data · 5. Download CSV</h3>
+    <div class="controls">
+      <button class="primary" id="btnPair">1. Pair sensor</button>
+      <button class="success" id="btnStartRec" disabled>2. Start Recording</button>
+      <button class="danger" id="btnStopRec" disabled>3. Stop Recording</button>
+      <button id="btnRefresh" disabled>4. Refresh Data</button>
+      <button class="primary" id="btnDownload" disabled>5. Download .csv</button>
+    </div>
+    <div style="margin-top:14px">
+      <div class="metric-row"><span class="label">Buffer status</span><span class="val mono" id="bufStatus">0 rows in memory</span></div>
+      <div class="metric-row"><span class="label">Sensors in buffer</span><span class="val mono" id="bufSensors">—</span></div>
+      <div class="metric-row"><span class="label">Recording state</span><span class="val mono" id="recState">Stopped</span></div>
+    </div>
+  </div>
+
+  <div class="grid cols-4" style="margin-bottom:18px">
+    <div class="card">
+      <h3>Total sensors</h3>
+      <div class="metric"><span id="sensorCount">0</span><span class="unit">connected</span></div>
+      <div class="metric-row"><span class="label">Recording</span><span class="val mono" id="recCount">0</span></div>
+    </div>
+    <div class="card">
+      <h3>Total samples</h3>
+      <div class="metric"><span id="smpCount">0</span></div>
+      <div class="metric-row"><span class="label">Packets</span><span class="val mono" id="pktCount">0</span></div>
+    </div>
+    <div class="card">
+      <h3>CSV rows</h3>
+      <div class="metric"><span id="csvRows">0</span></div>
+      <div class="metric-row"><span class="label">CRC errors</span><span class="val mono" id="crcErr">0</span></div>
+    </div>
+    <div class="card">
+      <h3>Health</h3>
+      <div class="metric-row"><span class="label">Overflow</span><span class="val mono" id="ovf">0</span></div>
+      <div class="metric-row"><span class="label">I2C errors</span><span class="val mono" id="i2cErr">0</span></div>
+    </div>
+  </div>
+
+  <div id="sensorList"></div>
+
+  <div class="card" style="margin-bottom:18px">
+    <h3>Broadcast controls (all connected sensors)</h3>
+    <div class="controls">
+      <button id="btnCal" disabled>Calibrate gyro</button>
+      <button id="btnReset" disabled>Reset counters</button>
+      <button id="btnPing" disabled>Ping</button>
+      <button class="danger" id="btnDisconnectAll" disabled>Disconnect all</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Event log</h3>
+    <div class="log" id="log"></div>
+  </div>
+</main>
+
+<script>
+// ============ CONFIG ============
+const SERVICE_UUID     = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
+const CTRL_CHAR_UUID   = "6e400002-b5a3-f393-e0a9-e50e24dcca9e";
+const DATA_CHAR_UUID   = "6e400003-b5a3-f393-e0a9-e50e24dcca9e";
+const STATUS_CHAR_UUID = "6e400004-b5a3-f393-e0a9-e50e24dcca9e";
+const DEVICE_NAME      = "XIAO-IMU-200Hz";
+
+const CMD_START_REC  = 0x01;
+const CMD_STOP_REC   = 0x02;
+const CMD_RESET_DATA = 0x03;
+const CMD_CAL_GYRO   = 0x04;
+const CMD_PING       = 0x05;
+
+const PACKET_MAGIC   = 0xA5;
+const PACKET_VERSION = 0x01;
+const FLAG_RECORDING  = 0x10;
+const FLAG_CALIBRATED = 0x20;
+const FLAG_I2C_ERROR  = 0x40;
+const FLAG_OVERFLOW   = 0x80;
+
+const HEADER_SIZE = 12;
+const SAMPLE_SIZE = 14;
+const ACCEL_LSB_PER_G = 4096.0;   // ±8g
+const GYRO_LSB_PER_DPS = 65.5;    // ±500 °/s
+const CHART_POINTS = 400;
+
+// ============ DOM ============
+const $ = (id) => document.getElementById(id);
+const el = {
+  connPill: $("connPill"), connText: $("connText"),
+  recPill: $("recPill"), recText: $("recText"),
+  btnTheme: $("btnTheme"),
+  btnPair: $("btnPair"), btnStartRec: $("btnStartRec"), btnStopRec: $("btnStopRec"),
+  btnRefresh: $("btnRefresh"), btnDownload: $("btnDownload"),
+  btnCal: $("btnCal"), btnReset: $("btnReset"), btnPing: $("btnPing"), btnDisconnectAll: $("btnDisconnectAll"),
+  bufStatus: $("bufStatus"), bufSensors: $("bufSensors"), recState: $("recState"),
+  sensorCount: $("sensorCount"), recCount: $("recCount"),
+  smpCount: $("smpCount"), pktCount: $("pktCount"), csvRows: $("csvRows"),
+  ovf: $("ovf"), i2cErr: $("i2cErr"), crcErr: $("crcErr"),
+  log: $("log"), banner: $("banner"), sensorList: $("sensorList"),
+};
+
+// ============ LOGGING ============
+function log(msg, cls = "") {
+  const now = new Date();
+  const t = now.toLocaleTimeString([], { hour12: false }) + "." + String(now.getMilliseconds()).padStart(3, "0");
+  const div = document.createElement("div");
+  div.innerHTML = `<span class="t">[${t}]</span> <span class="${cls}">${escapeHtml(msg)}</span>`;
+  el.log.appendChild(div);
+  el.log.scrollTop = el.log.scrollHeight;
+  while (el.log.children.length > 300) el.log.removeChild(el.log.firstChild);
+}
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+}
+function showBanner(msg, cls = "warn") {
+  el.banner.style.display = "block";
+  el.banner.className = "banner " + cls;
+  el.banner.textContent = msg;
+}
+function hideBanner() { el.banner.style.display = "none"; }
+
+// ============ CRC-16/CCITT-FALSE ============
+// Firmware stores crc16 in a packed struct => little-endian on ESP32.
+// Bytes covered: [0..9] and [12..end] (skips the 2-byte crc16 at 10..11).
+function verifyPacket(buf) {
+  if (buf.length < HEADER_SIZE) return false;
+  const payloadBytes = buf.length - HEADER_SIZE;
+  let crc = 0xFFFF;
+  const feed = (byte) => {
+    crc ^= (byte << 8);
+    for (let b = 0; b < 8; b++) {
+      crc = (crc & 0x8000) ? (((crc << 1) ^ 0x1021) & 0xFFFF) : ((crc << 1) & 0xFFFF);
+    }
+  };
+  for (let i = 0; i < 10; i++) feed(buf[i]);
+  for (let i = HEADER_SIZE; i < HEADER_SIZE + payloadBytes; i++) feed(buf[i]);
+  const calc = crc & 0xFFFF;
+  // LITTLE-ENDIAN read: low byte first
+  const recv = buf[10] | (buf[11] << 8);
+  return calc === recv;
+}
+
+// ============ GLOBAL STATE ============
+let packetCount = 0;
+let sampleCount = 0;
+let crcErrors = 0;
+
+let csvRows = [];
+let csvSensors = new Set();
+let isRecordingGlobal = false;
+
+const sensors = new Map();
+
+// ============ SENSOR ============
+function normalizeMac(id) {
+  if (!id) return null;
+  const m = String(id).match(/([0-9a-fA-F]{2}[:-]){5}[0-9a-fA-F]{2}/);
+  if (m) return m[0].toUpperCase().replace(/-/g, ":");
+  return null;
+}
+
+function createSensor(device) {
+  const id = device.id || ("sensor-" + Math.random().toString(36).slice(2, 10));
+  // Start with a placeholder; the real MAC arrives via the status characteristic.
+  const fallback = normalizeMac(device.id) || device.id || "unknown";
+  return {
+    id, mac: fallback, name: device.name || DEVICE_NAME, device,
+    dataChar: null, ctrlChar: null, statusChar: null,
+    connected: false, recording: false, calibrated: false,
+    packetCount: 0, sampleCount: 0, crcErrors: 0, overflow: 0, i2cErr: 0,
+    seqLast: -1,
+    rateWindowStart: performance.now(), rateWindowSamples: 0, rate: 0,
+    last: { ax: 0, ay: 0, az: 0, gx: 0, gy: 0, gz: 0 },
+    accX: [], accY: [], accZ: [], gyrX: [], gyrY: [], gyrZ: [],
+    ui: null,
+  };
+}
+
+// ============ SENSOR UI ============
+function buildSensorUI(s) {
+  const wrap = document.createElement("div");
+  wrap.className = "sensor-card";
+  wrap.dataset.id = s.id;
+  wrap.innerHTML = `
+    <div class="sensor-head">
+      <span class="name">${escapeHtml(s.name)}</span>
+      <span class="mac" data-role="mac">${escapeHtml(s.mac)}</span>
+      <span class="badge" data-role="conn">Connecting…</span>
+      <span class="badge" data-role="rec">Idle</span>
+      <span class="badge" data-role="cal">Not calibrated</span>
+      <div class="spacer"></div>
+      <button class="small danger" data-role="disconnect">Disconnect</button>
+    </div>
+    <div class="sensor-grid">
+      <div>
+        <h3>Acceleration (g)</h3>
+        <div class="metric-row"><span class="label axis-x">X</span><span class="val mono" data-role="ax">—</span></div>
+        <div class="metric-row"><span class="label axis-y">Y</span><span class="val mono" data-role="ay">—</span></div>
+        <div class="metric-row"><span class="label axis-z">Z</span><span class="val mono" data-role="az">—</span></div>
+        <div class="metric-row"><span class="label">Rate</span><span class="val mono" data-role="rate">0 Hz</span></div>
+        <div class="metric-row"><span class="label">Samples</span><span class="val mono" data-role="smp">0</span></div>
+        <div class="metric-row"><span class="label">Seq</span><span class="val mono" data-role="seq">—</span></div>
+        <div class="metric-row"><span class="label">Overflow</span><span class="val mono" data-role="ovf">0</span></div>
+        <div class="metric-row"><span class="label">I2C err</span><span class="val mono" data-role="i2c">0</span></div>
+        <div class="metric-row"><span class="label">CRC err</span><span class="val mono" data-role="crc">0</span></div>
+      </div>
+      <div>
+        <h3>Gyroscope (°/s)</h3>
+        <div class="metric-row"><span class="label axis-x">X</span><span class="val mono" data-role="gx">—</span></div>
+        <div class="metric-row"><span class="label axis-y">Y</span><span class="val mono" data-role="gy">—</span></div>
+        <div class="metric-row"><span class="label axis-z">Z</span><span class="val mono" data-role="gz">—</span></div>
+      </div>
+    </div>
+    <div class="sensor-grid" style="margin-top:12px">
+      <div>
+        <h3>Acceleration — live</h3>
+        <canvas data-role="accCanvas"></canvas>
+        <div class="legend">
+          <span><i style="background:var(--x)"></i>X</span>
+          <span><i style="background:var(--y)"></i>Y</span>
+          <span><i style="background:var(--z)"></i>Z</span>
+        </div>
+      </div>
+      <div>
+        <h3>Gyroscope — live</h3>
+        <canvas data-role="gyrCanvas"></canvas>
+        <div class="legend">
+          <span><i style="background:var(--x)"></i>X</span>
+          <span><i style="background:var(--y)"></i>Y</span>
+          <span><i style="background:var(--z)"></i>Z</span>
+        </div>
+      </div>
+    </div>
+  `;
+  el.sensorList.appendChild(wrap);
+
+  s.ui = {
+    root: wrap,
+    mac: wrap.querySelector('[data-role="mac"]'),
+    conn: wrap.querySelector('[data-role="conn"]'),
+    rec: wrap.querySelector('[data-role="rec"]'),
+    cal: wrap.querySelector('[data-role="cal"]'),
+    ax: wrap.querySelector('[data-role="ax"]'),
+    ay: wrap.querySelector('[data-role="ay"]'),
+    az: wrap.querySelector('[data-role="az"]'),
+    gx: wrap.querySelector('[data-role="gx"]'),
+    gy: wrap.querySelector('[data-role="gy"]'),
+    gz: wrap.querySelector('[data-role="gz"]'),
+    rate: wrap.querySelector('[data-role="rate"]'),
+    smp: wrap.querySelector('[data-role="smp"]'),
+    seq: wrap.querySelector('[data-role="seq"]'),
+    ovf: wrap.querySelector('[data-role="ovf"]'),
+    i2c: wrap.querySelector('[data-role="i2c"]'),
+    crc: wrap.querySelector('[data-role="crc"]'),
+    accCanvas: wrap.querySelector('[data-role="accCanvas"]'),
+    gyrCanvas: wrap.querySelector('[data-role="gyrCanvas"]'),
+    disconnectBtn: wrap.querySelector('[data-role="disconnect"]'),
+  };
+
+  s.ui.disconnectBtn.addEventListener("click", () => disconnectSensor(s));
+}
+
+function removeSensorUI(s) {
+  if (s.ui && s.ui.root && s.ui.root.parentNode) {
+    s.ui.root.parentNode.removeChild(s.ui.root);
+  }
+}
+
+// ============ CHARTS ============
+function setupCanvas(canvas) {
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+  canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return ctx;
+}
+function getCssVar(name) { return getComputedStyle(document.body).getPropertyValue(name).trim(); }
+
+function drawChart(canvas, series, colors, yMin, yMax) {
+  if (!canvas) return;
+  const ctx = setupCanvas(canvas);
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  ctx.clearRect(0, 0, w, h);
+  const gridColor = getCssVar("--grid") || "#dbe4ef";
+  const mutedColor = getCssVar("--muted") || "#4a5a70";
+  ctx.strokeStyle = gridColor; ctx.lineWidth = 1;
+  const rows = 4;
+  for (let i = 0; i <= rows; i++) {
+    const y = (h * i) / rows;
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+  }
+  let lo = yMin, hi = yMax;
+  if (lo === undefined || hi === undefined) {
+    lo = Infinity; hi = -Infinity;
+    for (const s of series) for (const v of s) { if (v < lo) lo = v; if (v > hi) hi = v; }
+    if (!isFinite(lo)) { lo = -1; hi = 1; }
+    if (hi - lo < 1e-3) { hi += 1; lo -= 1; }
+    const pad = (hi - lo) * 0.1; lo -= pad; hi += pad;
+  }
+  const range = hi - lo;
+  ctx.fillStyle = mutedColor; ctx.font = "13px JetBrains Mono, monospace"; ctx.textAlign = "left";
+  for (let i = 0; i <= rows; i++) {
+    const val = hi - (range * i) / rows;
+    ctx.fillText(val.toFixed(1), 6, (h * i) / rows + 16);
+  }
+  const n = CHART_POINTS;
+  for (let s = 0; s < series.length; s++) {
+    const data = series[s];
+    if (data.length < 2) continue;
+    ctx.strokeStyle = colors[s]; ctx.lineWidth = 2; ctx.beginPath();
+    for (let i = 0; i < data.length; i++) {
+      const x = (i / (n - 1)) * w;
+      const y = h - ((data[i] - lo) / range) * h;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+}
+function renderSensorCharts(s) {
+  if (!s.ui) return;
+  const x = getCssVar("--x") || "#d32f2f";
+  const y = getCssVar("--y") || "#2e7d32";
+  const z = getCssVar("--z") || "#1565c0";
+  drawChart(s.ui.accCanvas, [s.accX, s.accY, s.accZ], [x, y, z], -2, 2);
+  drawChart(s.ui.gyrCanvas, [s.gyrX, s.gyrY, s.gyrZ], [x, y, z], -300, 300);
+}
+function pushSample(s, ax, ay, az, gx, gy, gz) {
+  s.accX.push(ax); s.accY.push(ay); s.accZ.push(az);
+  s.gyrX.push(gx); s.gyrY.push(gy); s.gyrZ.push(gz);
+  while (s.accX.length > CHART_POINTS) { s.accX.shift(); s.accY.shift(); s.accZ.shift(); }
+  while (s.gyrX.length > CHART_POINTS) { s.gyrX.shift(); s.gyrY.shift(); s.gyrZ.shift(); }
+}
+
+// ============ CSV BUFFER ============
+function csvEscape(v) {
+  const s = String(v);
+  return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+function appendCsvRow(s, seq, dtUs, ax, ay, az, gx, gy, gz, flags) {
+  if (!isRecordingGlobal) return;
+  const ts = new Date().toISOString();
+  csvRows.push([
+    ts, csvEscape(s.mac), csvEscape(s.name), seq, dtUs,
+    ax.toFixed(4), ay.toFixed(4), az.toFixed(4),
+    gx.toFixed(3), gy.toFixed(3), gz.toFixed(3), flags,
+  ].join(","));
+  csvSensors.add(s.mac);
+  el.csvRows.textContent = csvRows.length;
+  updateBufferUI();
+}
+function updateBufferUI() {
+  el.bufStatus.textContent = csvRows.length + " rows in memory";
+  el.bufSensors.textContent = csvSensors.size ? Array.from(csvSensors).join(", ") : "—";
+}
+
+// ============ STATUS HANDLER (real MAC arrives here) ============
+function handleStatusNotification(s, event) {
+  const text = new TextDecoder().decode(event.target.value);
+  try {
+    const j = JSON.parse(text);
+    if (j.mac && j.mac !== "00:00:00:00:00:00") {
+      s.mac = j.mac;
+      if (s.ui && s.ui.mac) s.ui.mac.textContent = s.mac;
+    }
+    if (j.ovf !== undefined) s.overflow = j.ovf;
+    if (j.i2cErr !== undefined) s.i2cErr = j.i2cErr;
+    log(`[${s.mac}] Status: ${text}`, "info");
+  } catch (e) {
+    log(`[${s.mac}] Status parse error: ${e.message}`, "err");
+  }
+}
+
+// ============ PACKET PARSER ============
+function handleDataNotification(s, event) {
+  const buf = new Uint8Array(event.target.value.buffer);
+  if (buf.length < HEADER_SIZE) return;
+
+  if (buf[0] !== PACKET_MAGIC) { log(`[${s.mac}] Bad magic 0x${buf[0].toString(16)}`, "err"); return; }
+  const versionFlags = buf[1];
+  if ((versionFlags & 0x0F) !== PACKET_VERSION) { log(`[${s.mac}] Bad version`, "err"); return; }
+  if (!verifyPacket(buf)) {
+    s.crcErrors++; crcErrors++; el.crcErr.textContent = crcErrors;
+    if (s.ui) s.ui.crc.textContent = s.crcErrors;
+    return;
+  }
+
+  const seq = buf[2] | (buf[3] << 8);
+  const count = buf[8];
+  const recordingFlag = !!(versionFlags & FLAG_RECORDING);
+  const calibratedFlag = !!(versionFlags & FLAG_CALIBRATED);
+  // Per-packet latches: these reflect only events that occurred since the previous packet.
+  if (versionFlags & FLAG_I2C_ERROR) s.i2cErr++;
+  if (versionFlags & FLAG_OVERFLOW)  s.overflow++;
+
+  s.recording = recordingFlag;
+  s.calibrated = calibratedFlag;
+
+  if (s.seqLast >= 0 && seq !== ((s.seqLast + 1) & 0xFFFF)) {
+    const dropped = (seq - s.seqLast - 1) & 0xFFFF;
+    if (dropped > 0 && dropped < 1000) log(`[${s.mac}] Seq gap: ${dropped}`, "err");
+  }
+  s.seqLast = seq;
+  s.packetCount++; packetCount++;
+
+  if (s.ui) {
+    s.ui.rec.textContent = recordingFlag ? "Recording" : "Idle";
+    s.ui.rec.classList.toggle("rec", recordingFlag);
+    s.ui.cal.textContent = calibratedFlag ? "Calibrated" : "Not calibrated";
+    s.ui.cal.classList.toggle("on", calibratedFlag);
+    s.ui.seq.textContent = seq;
+    s.ui.ovf.textContent = s.overflow;
+    s.ui.i2c.textContent = s.i2cErr;
+    s.ui.crc.textContent = s.crcErrors;
+  }
+
+  const view = new DataView(buf.buffer);
+  let lastAx = s.last.ax, lastAy = s.last.ay, lastAz = s.last.az;
+  let lastGx = s.last.gx, lastGy = s.last.gy, lastGz = s.last.gz;
+
+  for (let i = 0; i < count; i++) {
+    const o = HEADER_SIZE + i * SAMPLE_SIZE;
+    if (o + SAMPLE_SIZE > buf.length) break;
+    const dtUs = view.getUint16(o, true);
+    const ax = view.getInt16(o + 2, true) / ACCEL_LSB_PER_G;
+    const ay = view.getInt16(o + 4, true) / ACCEL_LSB_PER_G;
+    const az = view.getInt16(o + 6, true) / ACCEL_LSB_PER_G;
+    const gx = view.getInt16(o + 8, true) / GYRO_LSB_PER_DPS;
+    const gy = view.getInt16(o + 10, true) / GYRO_LSB_PER_DPS;
+    const gz = view.getInt16(o + 12, true) / GYRO_LSB_PER_DPS;
+
+    pushSample(s, ax, ay, az, gx, gy, gz);
+    lastAx = ax; lastAy = ay; lastAz = az;
+    lastGx = gx; lastGy = gy; lastGz = gz;
+    s.sampleCount++; sampleCount++; s.rateWindowSamples++;
+
+    appendCsvRow(s, seq, dtUs, ax, ay, az, gx, gy, gz, versionFlags);
+  }
+
+  s.last = { ax: lastAx, ay: lastAy, az: lastAz, gx: lastGx, gy: lastGy, gz: lastGz };
+
+  if (s.ui) {
+    s.ui.ax.textContent = lastAx.toFixed(3);
+    s.ui.ay.textContent = lastAy.toFixed(3);
+    s.ui.az.textContent = lastAz.toFixed(3);
+    s.ui.gx.textContent = lastGx.toFixed(1);
+    s.ui.gy.textContent = lastGy.toFixed(1);
+    s.ui.gz.textContent = lastGz.toFixed(1);
+    s.ui.smp.textContent = s.sampleCount;
+  }
+
+  const now = performance.now();
+  const elapsed = (now - s.rateWindowStart) / 1000;
+  if (elapsed >= 0.5) {
+    s.rate = s.rateWindowSamples / elapsed;
+    s.rateWindowStart = now;
+    s.rateWindowSamples = 0;
+    if (s.ui) s.ui.rate.textContent = s.rate.toFixed(0) + " Hz";
+  }
+
+  el.smpCount.textContent = sampleCount;
+  el.pktCount.textContent = packetCount;
+  el.ovf.textContent = Array.from(sensors.values()).reduce((a, x) => a + x.overflow, 0);
+  el.i2cErr.textContent = Array.from(sensors.values()).reduce((a, x) => a + x.i2cErr, 0);
+  el.crcErr.textContent = crcErrors;
+  renderSensorCharts(s);
+}
+
+// ============ PAIR ============
+async function pairSensor() {
+  if (!navigator.bluetooth) {
+    showBanner("Web Bluetooth not available. Use Chrome/Edge over HTTPS or localhost.", "err");
+    return;
+  }
+  hideBanner();
+  try {
+    log("Opening device chooser…", "info");
+    const device = await navigator.bluetooth.requestDevice({
+      filters: [{ name: DEVICE_NAME }, { services: [SERVICE_UUID] }],
+      optionalServices: [SERVICE_UUID],
+    });
+    if (sensors.has(device.id)) { log("Already paired.", "warn"); return; }
+
+    const s = createSensor(device);
+    sensors.set(s.id, s);
+    buildSensorUI(s);
+    device.addEventListener("gattserverdisconnected", () => onSensorDisconnected(s));
+
+    log(`Connecting to ${s.name}…`, "info");
+    const server = await device.gatt.connect();
+    const service = await server.getPrimaryService(SERVICE_UUID);
+
+    s.dataChar = await service.getCharacteristic(DATA_CHAR_UUID);
+    s.ctrlChar = await service.getCharacteristic(CTRL_CHAR_UUID);
+    s.statusChar = await service.getCharacteristic(STATUS_CHAR_UUID);
+
+    await s.dataChar.startNotifications();
+    s.dataChar.addEventListener("characteristicvaluechanged", (e) => handleDataNotification(s, e));
+    await s.statusChar.startNotifications();
+    s.statusChar.addEventListener("characteristicvaluechanged", (e) => handleStatusNotification(s, e));
+
+    // Pull the initial status immediately so the real MAC shows up before data flows.
+    try {
+      const v = await s.statusChar.readValue();
+      handleStatusNotification(s, { target: { value: v } });
+    } catch (_) {}
+
+    s.connected = true;
+    if (s.ui) { s.ui.conn.textContent = "Connected"; s.ui.conn.classList.add("on"); }
+    updateGlobalUI();
+    log(`Paired: ${s.name} [${s.mac}]`, "ok");
+    showBanner("Sensor paired. Press 2. Start Recording to begin capturing CSV data.", "ok");
+  } catch (e) {
+    log(`Pair failed: ${e.message}`, "err");
+    showBanner(`Pair failed: ${e.message}`, "err");
+  }
+}
+
+function onSensorDisconnected(s) {
+  s.connected = false; s.recording = false;
+  if (s.ui) {
+    s.ui.conn.textContent = "Disconnected"; s.ui.conn.classList.remove("on");
+    s.ui.rec.textContent = "Idle"; s.ui.rec.classList.remove("rec");
+  }
+  log(`Disconnected: ${s.name} [${s.mac}]`, "err");
+  updateGlobalUI();
+}
+
+async function disconnectSensor(s) {
+  try { if (s.device && s.device.gatt && s.device.gatt.connected) s.device.gatt.disconnect(); } catch (_) {}
+  sensors.delete(s.id);
+  removeSensorUI(s);
+  updateGlobalUI();
+}
+
+async function disconnectAll() {
+  for (const s of Array.from(sensors.values())) await disconnectSensor(s);
+  showBanner("All sensors disconnected.", "warn");
+}
+
+// ============ COMMANDS ============
+async function broadcastCmd(cmd) {
+  let sent = 0;
+  for (const s of sensors.values()) {
+    if (!s.ctrlChar) continue;
+    try { await s.ctrlChar.writeValueWithoutResponse(new Uint8Array([cmd])); sent++; }
+    catch (e) { log(`[${s.mac}] Command failed: ${e.message}`, "err"); }
+  }
+  log(`Sent command 0x${cmd.toString(16).padStart(2, "0")} to ${sent} sensor(s)`, "info");
+}
+
+// ============ WORKFLOW ============
+async function startRecording() {
+  if (!Array.from(sensors.values()).some(s => s.connected)) {
+    showBanner("Pair at least one sensor first.", "warn");
+    return;
+  }
+  csvRows = []; csvSensors = new Set();
+  updateBufferUI();
+  isRecordingGlobal = true;
+  el.recState.textContent = "Recording";
+  el.recPill.classList.add("recording");
+  el.recText.textContent = "Recording";
+  await broadcastCmd(CMD_START_REC);
+  log("Recording STARTED — CSV rows will accumulate in memory.", "ok");
+  showBanner("Recording started. Data is being captured to memory. Press 3. Stop Recording when done.", "ok");
+  updateGlobalUI();
+}
+
+async function stopRecording() {
+  isRecordingGlobal = false;
+  el.recState.textContent = "Stopped";
+  el.recPill.classList.remove("recording");
+  el.recText.textContent = "Idle";
+  await broadcastCmd(CMD_STOP_REC);
+  log(`Recording STOPPED — ${csvRows.length} rows in memory.`, "info");
+  showBanner(`Recording stopped. ${csvRows.length} CSV rows in memory. Press 4. Refresh Data to view, then 5. Download .csv.`, "ok");
+  updateGlobalUI();
+}
+
+function refreshData() {
+  updateBufferUI();
+  const bySensor = new Map();
+  for (const row of csvRows) {
+    const mac = row.split(",")[1];
+    bySensor.set(mac, (bySensor.get(mac) || 0) + 1);
+  }
+  const parts = [];
+  for (const [mac, n] of bySensor) parts.push(`${mac}: ${n}`);
+  el.bufSensors.textContent = parts.length ? parts.join(" | ") : "—";
+  for (const s of sensors.values()) renderSensorCharts(s);
+  log(`Refreshed: ${csvRows.length} rows across ${bySensor.size} sensor(s).`, "info");
+  showBanner(`Memory buffer refreshed: ${csvRows.length} rows across ${bySensor.size} sensor(s).`, "ok");
+}
+
+function downloadCsv() {
+  if (csvRows.length === 0) {
+    showBanner("No data in memory. Press 2. Start Recording, let it capture, then 3. Stop Recording before downloading.", "warn");
+    return;
+  }
+  const header = "timestamp_iso,sensor_mac,sensor_name,seq,dt_us,ax_g,ay_g,az_g,gx_dps,gy_dps,gz_dps,flags\n";
+  const blob = new Blob([header + csvRows.join("\n") + "\n"], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+  a.href = url;
+  a.download = `xiao_imu_${stamp}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  log(`Downloaded CSV: ${csvRows.length} rows, ${csvSensors.size} sensor(s).`, "ok");
+  showBanner(`CSV downloaded (${csvRows.length} rows).`, "ok");
+}
+
+// ============ GLOBAL UI ============
+function updateGlobalUI() {
+  const connected = Array.from(sensors.values()).filter(s => s.connected);
+  const recording = connected.filter(s => s.recording);
+  el.sensorCount.textContent = connected.length;
+  el.recCount.textContent = recording.length;
+  el.connPill.classList.toggle("connected", connected.length > 0);
+  el.connText.textContent = connected.length === 0 ? "No sensors"
+    : (connected.length === 1 ? "1 sensor" : connected.length + " sensors");
+  el.recPill.classList.toggle("recording", recording.length > 0 || isRecordingGlobal);
+  el.recText.textContent = (recording.length > 0 || isRecordingGlobal) ? "Recording" : "Idle";
+
+  const anyConnected = connected.length > 0;
+  el.btnStartRec.disabled = !anyConnected || isRecordingGlobal;
+  el.btnStopRec.disabled = !isRecordingGlobal;
+  el.btnRefresh.disabled = !anyConnected && csvRows.length === 0;
+  el.btnDownload.disabled = csvRows.length === 0;
+  el.btnCal.disabled = !anyConnected;
+  el.btnReset.disabled = !anyConnected;
+  el.btnPing.disabled = !anyConnected;
+  el.btnDisconnectAll.disabled = !anyConnected;
+
+  updateBufferUI();
+}
+
+// ============ WIRING ============
+el.btnPair.addEventListener("click", pairSensor);
+el.btnStartRec.addEventListener("click", startRecording);
+el.btnStopRec.addEventListener("click", stopRecording);
+el.btnRefresh.addEventListener("click", refreshData);
+el.btnDownload.addEventListener("click", downloadCsv);
+el.btnCal.addEventListener("click", () => broadcastCmd(CMD_CAL_GYRO));
+el.btnReset.addEventListener("click", () => broadcastCmd(CMD_RESET_DATA));
+el.btnPing.addEventListener("click", () => broadcastCmd(CMD_PING));
+el.btnDisconnectAll.addEventListener("click", disconnectAll);
+el.btnTheme.addEventListener("click", () => {
+  document.body.classList.toggle("dark");
+  el.btnTheme.textContent = document.body.classList.contains("dark") ? "Light mode" : "Dark mode";
+  for (const s of sensors.values()) renderSensorCharts(s);
+});
+
+let resizeTimer = null;
+window.addEventListener("resize", () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(() => { for (const s of sensors.values()) renderSensorCharts(s); }, 150);
+});
+
+// ============ INIT ============
+updateGlobalUI();
+log("Dashboard ready. Press 1. Pair sensor to begin.", "info");
+if (!navigator.bluetooth) {
+  showBanner("This browser does not support Web Bluetooth. Use Chrome or Edge over HTTPS or localhost.", "err");
+} else if (!window.isSecureContext) {
+  showBanner("Web Bluetooth requires a secure context. Serve via HTTPS or http://localhost.", "err");
+}
+</script>
+</body>
+</html>
