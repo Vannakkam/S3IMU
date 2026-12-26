@@ -13,6 +13,15 @@
  *   ESP32 Core: 2.x (recommended 2.0.17) — 3.x may have BLE API differences
  *   Partition Scheme: Default 4MB with spiffs (or Huge APP)
  *   Libraries: Built-in Wire.h and ESP32 BLE (zero external dependencies)
+ *
+ * Revision notes (v2):
+ *   - Packet CRC field is now documented as little-endian (matches ESP32 packed struct).
+ *   - Status JSON now includes the real BLE MAC ("mac":"AA:BB:CC:DD:EE:FF") so the
+ *     dashboard can tag CSV rows with a hardware identity instead of Chrome's opaque id.
+ *   - Ring buffer enlarged 1024 -> 4096 samples (~20 s) to absorb host-side BLE stalls.
+ *   - Overflow/I2C error counters are latched into the packet flags only for the
+ *     packet in which they occur, then cleared, so the dashboard can attribute loss
+ *     to the exact packet rather than seeing a permanently-set flag.
  */
 
 #include <Arduino.h>
@@ -22,7 +31,7 @@
 #include <BLEUtils.h>
 #include <BLE2902.h>
 #include <esp_timer.h>
-// #include <esp_gap_ble_api.h>  // REMOVED: not needed, and unavailable in ESP32 Core 3.x
+#include <esp_mac.h>
 
 // ===================== USER CONFIGURATION =====================
 #define BLE_DEVICE_NAME      "XIAO-IMU-200Hz"
@@ -78,6 +87,14 @@ struct RawSample {
   int16_t gx, gy, gz;
 };
 
+// Packed, little-endian on ESP32.
+// Offset 0:  magic (1)
+// Offset 1:  versionFlags (1)
+// Offset 2:  seq (2, LE)
+// Offset 4:  t0_us (4, LE)
+// Offset 8:  count (1)
+// Offset 9:  rangeConfig (1)
+// Offset 10: crc16 (2, LE)  <-- dashboard must read little-endian
 struct __attribute__((packed)) PacketHeader {
   uint8_t  magic;
   uint8_t  versionFlags;
@@ -94,7 +111,8 @@ struct __attribute__((packed)) PacketSample {
   int16_t  gx, gy, gz;
 };
 
-static constexpr uint32_t RING_SIZE = 1024;
+// 4096 samples ≈ 20.5 s at 200 Hz. Each RawSample is 18 bytes → ~74 KB.
+static constexpr uint32_t RING_SIZE = 4096;
 static constexpr uint32_t RING_MASK = RING_SIZE - 1;
 static RawSample ringBuf[RING_SIZE];
 static volatile uint32_t ringHead = 0;
@@ -103,6 +121,7 @@ static volatile uint32_t ringTail = 0;
 // ===================== GLOBAL STATE =====================
 static uint8_t mpuAddr = 0x68;
 static uint8_t mpuWhoAmI = 0x00;
+static char    bleMacStr[18] = "00:00:00:00:00:00";
 
 static BLEServer*         pServer     = nullptr;
 static BLECharacteristic* pDataChar   = nullptr;
@@ -125,6 +144,10 @@ static volatile uint32_t overflowCount = 0;
 static volatile uint32_t i2cErrorCount = 0;
 static volatile uint16_t packetSeq     = 0;
 
+// Per-packet latch flags so the dashboard can attribute loss to a specific packet.
+static volatile bool     pktOverflowLatch = false;
+static volatile bool     pktI2cErrLatch   = false;
+
 static int32_t calSumX = 0, calSumY = 0, calSumZ = 0;
 static uint16_t calSamplesRemaining = 0;
 static float gyroBiasX = 0.0f, gyroBiasY = 0.0f, gyroBiasZ = 0.0f;
@@ -136,6 +159,8 @@ static esp_timer_handle_t sampleTimer = nullptr;
 static uint8_t txBuffer[HEADER_SIZE + MAX_BATCH_SAMPLES * SAMPLE_SIZE];
 
 // ===================== CRC-16/CCITT-FALSE =====================
+// Computes over bytes [0..9] then [12..end], skipping the 2-byte crc16 field.
+// The result is stored in PacketHeader::crc16, which is little-endian on ESP32.
 static uint16_t computePacketCrc(const uint8_t* buf, size_t payloadBytes) {
   uint16_t crc = 0xFFFF;
   for (size_t i = 0; i < 10; i++) {
@@ -260,12 +285,14 @@ static bool readMPU6050Burst(RawSample& s) {
 // ===================== STATUS JSON NOTIFY =====================
 static void sendStatusPacket() {
   if (!deviceConnected || pStatusChar == nullptr) return;
-  char json[160];
+  char json[224];
   int len = snprintf(
       json, sizeof(json),
-      "{\"hz\":%lu,\"who\":\"0x%02X\",\"addr\":\"0x%02X\",\"afs\":%u,\"gfs\":%u,"
-      "\"rec\":%u,\"cal\":%u,\"mtu\":%u,\"seq\":%u,\"ovf\":%lu,\"i2cErr\":%lu}",
+      "{\"hz\":%lu,\"mac\":\"%s\",\"who\":\"0x%02X\",\"addr\":\"0x%02X\","
+      "\"afs\":%u,\"gfs\":%u,\"rec\":%u,\"cal\":%u,\"mtu\":%u,\"seq\":%u,"
+      "\"ovf\":%lu,\"i2cErr\":%lu}",
       static_cast<unsigned long>(SAMPLE_RATE_HZ),
+      bleMacStr,
       mpuWhoAmI, mpuAddr, ACCEL_FS_IDX, GYRO_FS_IDX,
       isRecording ? 1U : 0U, isCalibrated ? 1U : 0U,
       activeMtu, packetSeq,
@@ -368,6 +395,7 @@ static void acqTask(void* param) {
 
         if (nextHead == tail) {
           overflowCount++;
+          pktOverflowLatch = true;
         } else {
           ringBuf[head] = s;
           __atomic_store_n(&ringHead, nextHead, __ATOMIC_RELEASE);
@@ -375,6 +403,7 @@ static void acqTask(void* param) {
       }
     } else {
       i2cErrorCount++;
+      pktI2cErrLatch = true;
     }
   }
 }
@@ -396,8 +425,13 @@ static void transmitBatch(uint8_t count, uint32_t t0_us) {
   uint8_t flags = PACKET_VERSION;
   if (isRecording)       flags |= FLAG_RECORDING;
   if (isCalibrated)      flags |= FLAG_CALIBRATED;
-  if (i2cErrorCount > 0) flags |= FLAG_I2C_ERROR;
-  if (overflowCount > 0) flags |= FLAG_OVERFLOW;
+  if (pktI2cErrLatch)    flags |= FLAG_I2C_ERROR;
+  if (pktOverflowLatch)  flags |= FLAG_OVERFLOW;
+
+  // Clear latches after latching into this packet so the next packet reflects
+  // only new events. The cumulative counters remain in the status JSON.
+  pktI2cErrLatch   = false;
+  pktOverflowLatch = false;
 
   PacketHeader* hdr = reinterpret_cast<PacketHeader*>(txBuffer);
   hdr->magic        = PACKET_MAGIC;
@@ -406,7 +440,7 @@ static void transmitBatch(uint8_t count, uint32_t t0_us) {
   hdr->t0_us        = t0_us;
   hdr->count        = count;
   hdr->rangeConfig  = static_cast<uint8_t>((ACCEL_FS_IDX & 0x03) | ((GYRO_FS_IDX & 0x03) << 2));
-  hdr->crc16        = computePacketCrc(txBuffer, payloadBytes);
+  hdr->crc16        = computePacketCrc(txBuffer, payloadBytes); // stored little-endian
 
   pDataChar->setValue(txBuffer, HEADER_SIZE + payloadBytes);
   pDataChar->notify();
@@ -450,6 +484,8 @@ static void bleTask(void* param) {
       packetSeq = 0;
       overflowCount = 0;
       i2cErrorCount = 0;
+      pktOverflowLatch = false;
+      pktI2cErrLatch = false;
     }
 
     if (statusRequested) {
@@ -519,6 +555,12 @@ static void initBLE() {
   BLEDevice::init(BLE_DEVICE_NAME);
   BLEDevice::setMTU(DESIRED_BLE_MTU);
 
+  // Read the real Bluetooth MAC so the dashboard can tag CSV rows with it.
+  uint8_t mac[6] = {0};
+  esp_read_mac(mac, ESP_MAC_BT);
+  snprintf(bleMacStr, sizeof(bleMacStr), "%02X:%02X:%02X:%02X:%02X:%02X",
+           mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
+
   pServer = BLEDevice::createServer();
   pServer->setCallbacks(new ServerCallbacks());
 
@@ -545,14 +587,15 @@ static void initBLE() {
   pAdv->setMaxPreferred(0x0C);
   BLEDevice::startAdvertising();
 
-  Serial.printf("[BLE] Advertising as '%s' (target MTU=%u)\n", BLE_DEVICE_NAME, DESIRED_BLE_MTU);
+  Serial.printf("[BLE] Advertising as '%s' (MAC=%s, target MTU=%u)\n",
+                BLE_DEVICE_NAME, bleMacStr, DESIRED_BLE_MTU);
 }
 
 // ===================== SETUP & LOOP =====================
 void setup() {
   Serial.begin(115200);
   delay(800);
-  Serial.println("\n=== XIAO ESP32S3 + MPU-6050 200 Hz BLE Logger ===");
+  Serial.println("\n=== XIAO ESP32S3 + MPU-6050 200 Hz BLE Logger (v2) ===");
 
   if (!initMPU6050()) {
     Serial.println("[SYSTEM] Halted: check MPU-6050 SDA/SCL wiring and power (3V3/GND).");
