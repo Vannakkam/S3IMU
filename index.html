@@ -1,0 +1,649 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>XIAO IMU Studio — Standalone</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #0b0f14;
+    --panel: #121821;
+    --panel2: #0f141c;
+    --border: #1e2836;
+    --text: #e6edf5;
+    --muted: #7c8aa0;
+    --accent: #4cc2ff;
+    --accent2: #7ee787;
+    --warn: #ffb454;
+    --err: #ff6b6b;
+    --grid: #1a2330;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); }
+  body { font-family: "IBM Plex Sans", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+  .mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
+
+  header {
+    display: flex; align-items: center; gap: 16px;
+    padding: 14px 20px; border-bottom: 1px solid var(--border);
+    background: linear-gradient(180deg, #0e141c, #0b0f14);
+    position: sticky; top: 0; z-index: 10;
+  }
+  header h1 { font-size: 16px; font-weight: 600; margin: 0; letter-spacing: .2px; }
+  header h1 span { color: var(--accent); }
+  .spacer { flex: 1; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 12px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--panel);
+    font-size: 12px; color: var(--muted);
+  }
+  .pill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted); }
+  .pill.connected .dot { background: var(--accent2); box-shadow: 0 0 8px var(--accent2); }
+  .pill.recording .dot { background: var(--err); box-shadow: 0 0 8px var(--err); }
+
+  button {
+    font-family: inherit; font-size: 13px; font-weight: 600;
+    padding: 9px 16px; border-radius: 8px; cursor: pointer;
+    border: 1px solid var(--border); background: var(--panel); color: var(--text);
+    transition: all .15s ease;
+  }
+  button:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
+  button:disabled { opacity: .4; cursor: not-allowed; }
+  button.primary { background: var(--accent); color: #04121c; border-color: var(--accent); }
+  button.primary:hover:not(:disabled) { background: #6fd0ff; color: #04121c; }
+  button.danger { border-color: var(--err); color: var(--err); }
+  button.danger:hover:not(:disabled) { background: var(--err); color: #1a0505; }
+
+  main { padding: 18px 20px 40px; max-width: 1400px; margin: 0 auto; }
+
+  .grid { display: grid; gap: 14px; }
+  .grid.cols-4 { grid-template-columns: repeat(4, 1fr); }
+  .grid.cols-2 { grid-template-columns: repeat(2, 1fr); }
+  @media (max-width: 1000px) {
+    .grid.cols-4 { grid-template-columns: repeat(2, 1fr); }
+    .grid.cols-2 { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 600px) {
+    .grid.cols-4 { grid-template-columns: 1fr; }
+  }
+
+  .card {
+    background: var(--panel); border: 1px solid var(--border);
+    border-radius: 12px; padding: 14px 16px;
+  }
+  .card h3 {
+    margin: 0 0 10px; font-size: 11px; font-weight: 600;
+    color: var(--muted); text-transform: uppercase; letter-spacing: .8px;
+  }
+  .metric { font-family: "JetBrains Mono", monospace; font-size: 22px; font-weight: 600; }
+  .metric .unit { font-size: 12px; color: var(--muted); font-weight: 400; margin-left: 4px; }
+  .metric-row { display: flex; justify-content: space-between; align-items: baseline; }
+  .metric-row + .metric-row { margin-top: 6px; }
+  .metric-row .label { font-size: 12px; color: var(--muted); }
+  .metric-row .val { font-family: "JetBrains Mono", monospace; font-size: 14px; }
+
+  .axis-x { color: #ff6b6b; }
+  .axis-y { color: #7ee787; }
+  .axis-z { color: #4cc2ff; }
+
+  .chart-wrap { position: relative; }
+  canvas { display: block; width: 100%; height: 220px; border-radius: 8px; background: var(--panel2); }
+  .legend { display: flex; gap: 14px; margin-top: 8px; font-size: 12px; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .legend i { width: 10px; height: 3px; border-radius: 2px; display: inline-block; }
+
+  .status-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    gap: 10px;
+  }
+  .stat {
+    background: var(--panel2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 10px;
+  }
+  .stat .k { font-size: 10px; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; }
+  .stat .v { font-family: "JetBrains Mono", monospace; font-size: 14px; margin-top: 2px; }
+
+  .log {
+    background: #070a0e; border: 1px solid var(--border); border-radius: 8px;
+    padding: 10px 12px; height: 140px; overflow-y: auto;
+    font-family: "JetBrains Mono", monospace; font-size: 11.5px; line-height: 1.5;
+    color: #9fb0c7;
+  }
+  .log .t { color: var(--muted); }
+  .log .err { color: var(--err); }
+  .log .ok { color: var(--accent2); }
+  .log .info { color: var(--accent); }
+
+  .controls { display: flex; flex-wrap: wrap; gap: 10px; }
+  .banner {
+    padding: 12px 14px; border-radius: 10px; margin-bottom: 14px;
+    font-size: 13px; border: 1px solid var(--border); background: var(--panel);
+  }
+  .banner.warn { border-color: var(--warn); color: var(--warn); }
+  .banner.err { border-color: var(--err); color: var(--err); }
+  .banner.ok { border-color: var(--accent2); color: var(--accent2); }
+</style>
+</head>
+<body>
+<header>
+  <h1>XIAO <span>IMU</span> Studio</h1>
+  <span class="pill" id="connPill"><span class="dot"></span><span id="connText">Disconnected</span></span>
+  <span class="pill" id="recPill"><span class="dot"></span><span id="recText">Idle</span></span>
+  <div class="spacer"></div>
+  <button class="primary" id="btnConnect">Connect</button>
+  <button class="danger" id="btnDisconnect" disabled>Disconnect</button>
+</header>
+
+<main>
+  <div id="banner" class="banner" style="display:none"></div>
+
+  <div class="grid cols-4" style="margin-bottom:14px">
+    <div class="card">
+      <h3>Acceleration (g)</h3>
+      <div class="metric-row"><span class="label axis-x">X</span><span class="val mono" id="ax">—</span></div>
+      <div class="metric-row"><span class="label axis-y">Y</span><span class="val mono" id="ay">—</span></div>
+      <div class="metric-row"><span class="label axis-z">Z</span><span class="val mono" id="az">—</span></div>
+    </div>
+    <div class="card">
+      <h3>Gyroscope (°/s)</h3>
+      <div class="metric-row"><span class="label axis-x">X</span><span class="val mono" id="gx">—</span></div>
+      <div class="metric-row"><span class="label axis-y">Y</span><span class="val mono" id="gy">—</span></div>
+      <div class="metric-row"><span class="label axis-z">Z</span><span class="val mono" id="gz">—</span></div>
+    </div>
+    <div class="card">
+      <h3>Rate</h3>
+      <div class="metric"><span id="rateVal">0</span><span class="unit">Hz</span></div>
+      <div class="metric-row"><span class="label">Packets</span><span class="val mono" id="pktCount">0</span></div>
+      <div class="metric-row"><span class="label">Samples</span><span class="val mono" id="smpCount">0</span></div>
+    </div>
+    <div class="card">
+      <h3>Health</h3>
+      <div class="metric-row"><span class="label">Overflow</span><span class="val mono" id="ovf">0</span></div>
+      <div class="metric-row"><span class="label">I2C errors</span><span class="val mono" id="i2cErr">0</span></div>
+      <div class="metric-row"><span class="label">CRC errors</span><span class="val mono" id="crcErr">0</span></div>
+    </div>
+  </div>
+
+  <div class="grid cols-2" style="margin-bottom:14px">
+    <div class="card">
+      <h3>Acceleration — live</h3>
+      <div class="chart-wrap"><canvas id="accChart"></canvas></div>
+      <div class="legend">
+        <span><i style="background:#ff6b6b"></i>X</span>
+        <span><i style="background:#7ee787"></i>Y</span>
+        <span><i style="background:#4cc2ff"></i>Z</span>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Gyroscope — live</h3>
+      <div class="chart-wrap"><canvas id="gyrChart"></canvas></div>
+      <div class="legend">
+        <span><i style="background:#ff6b6b"></i>X</span>
+        <span><i style="background:#7ee787"></i>Y</span>
+        <span><i style="background:#4cc2ff"></i>Z</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid cols-2" style="margin-bottom:14px">
+    <div class="card">
+      <h3>Controls</h3>
+      <div class="controls">
+        <button id="btnStart" disabled>Start Recording</button>
+        <button id="btnStop" disabled>Stop Recording</button>
+        <button id="btnCal" disabled>Calibrate Gyro</button>
+        <button id="btnReset" disabled>Reset Counters</button>
+        <button id="btnPing" disabled>Ping</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Device Status</h3>
+      <div class="status-grid">
+        <div class="stat"><div class="k">Device</div><div class="v" id="stName">—</div></div>
+        <div class="stat"><div class="k">WHO_AM_I</div><div class="v" id="stWho">—</div></div>
+        <div class="stat"><div class="k">I2C addr</div><div class="v" id="stAddr">—</div></div>
+        <div class="stat"><div class="k">Accel FS</div><div class="v" id="stAfs">—</div></div>
+        <div class="stat"><div class="k">Gyro FS</div><div class="v" id="stGfs">—</div></div>
+        <div class="stat"><div class="k">MTU</div><div class="v" id="stMtu">—</div></div>
+        <div class="stat"><div class="k">Calibrated</div><div class="v" id="stCal">—</div></div>
+        <div class="stat"><div class="k">Seq</div><div class="v" id="stSeq">—</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Event Log</h3>
+    <div class="log" id="log"></div>
+  </div>
+</main>
+
+<script>
+// ============ CONFIG (must match ESP32 sketch) ============
+const SERVICE_UUID     = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
+const CTRL_CHAR_UUID   = "6e400002-b5a3-f393-e0a9-e50e24dcca9e";
+const DATA_CHAR_UUID   = "6e400003-b5a3-f393-e0a9-e50e24dcca9e";
+const STATUS_CHAR_UUID = "6e400004-b5a3-f393-e0a9-e50e24dcca9e";
+const DEVICE_NAME      = "XIAO-IMU-200Hz";
+
+const CMD_START_REC  = 0x01;
+const CMD_STOP_REC   = 0x02;
+const CMD_RESET_DATA = 0x03;
+const CMD_CAL_GYRO   = 0x04;
+const CMD_PING       = 0x05;
+
+const PACKET_MAGIC   = 0xA5;
+const PACKET_VERSION = 0x01;
+const FLAG_RECORDING  = 0x10;
+const FLAG_CALIBRATED = 0x20;
+const FLAG_I2C_ERROR  = 0x40;
+const FLAG_OVERFLOW   = 0x80;
+
+const HEADER_SIZE = 12;
+const SAMPLE_SIZE = 14;
+
+// Accel ±8g => 4096 LSB/g ; Gyro ±500°/s => 65.5 LSB/(°/s)
+const ACCEL_LSB_PER_G = 4096.0;
+const GYRO_LSB_PER_DPS = 65.5;
+
+const CHART_POINTS = 400;
+
+// ============ DOM ============
+const $ = (id) => document.getElementById(id);
+const el = {
+  connPill: $("connPill"), connText: $("connText"),
+  recPill: $("recPill"), recText: $("recText"),
+  btnConnect: $("btnConnect"), btnDisconnect: $("btnDisconnect"),
+  btnStart: $("btnStart"), btnStop: $("btnStop"), btnCal: $("btnCal"),
+  btnReset: $("btnReset"), btnPing: $("btnPing"),
+  ax: $("ax"), ay: $("ay"), az: $("az"),
+  gx: $("gx"), gy: $("gy"), gz: $("gz"),
+  rateVal: $("rateVal"), pktCount: $("pktCount"), smpCount: $("smpCount"),
+  ovf: $("ovf"), i2cErr: $("i2cErr"), crcErr: $("crcErr"),
+  stName: $("stName"), stWho: $("stWho"), stAddr: $("stAddr"),
+  stAfs: $("stAfs"), stGfs: $("stGfs"), stMtu: $("stMtu"),
+  stCal: $("stCal"), stSeq: $("stSeq"),
+  log: $("log"), banner: $("banner"),
+  accChart: $("accChart"), gyrChart: $("gyrChart"),
+};
+
+// ============ LOGGING ============
+function log(msg, cls = "") {
+  const now = new Date();
+  const t = now.toLocaleTimeString([], { hour12: false }) + "." + String(now.getMilliseconds()).padStart(3, "0");
+  const div = document.createElement("div");
+  div.innerHTML = `<span class="t">[${t}]</span> <span class="${cls}">${escapeHtml(msg)}</span>`;
+  el.log.appendChild(div);
+  el.log.scrollTop = el.log.scrollHeight;
+  while (el.log.children.length > 300) el.log.removeChild(el.log.firstChild);
+}
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+}
+function showBanner(msg, cls = "warn") {
+  el.banner.style.display = "block";
+  el.banner.className = "banner " + cls;
+  el.banner.textContent = msg;
+}
+function hideBanner() { el.banner.style.display = "none"; }
+
+// ============ CRC-16/CCITT-FALSE (matches firmware) ============
+function crc16ccitt(buf, start, end) {
+  let crc = 0xFFFF;
+  for (let i = start; i < end; i++) {
+    crc ^= (buf[i] << 8);
+    for (let b = 0; b < 8; b++) {
+      crc = (crc & 0x8000) ? (((crc << 1) ^ 0x1021) & 0xFFFF) : ((crc << 1) & 0xFFFF);
+    }
+  }
+  return crc & 0xFFFF;
+}
+
+// Firmware computes CRC over bytes [0..9] then [12..end] (skips crc16 field at 10..11)
+function verifyPacket(buf) {
+  if (buf.length < HEADER_SIZE) return false;
+  const payloadBytes = buf.length - HEADER_SIZE;
+  // First 10 bytes
+  let crc = 0xFFFF;
+  const feed = (byte) => {
+    crc ^= (byte << 8);
+    for (let b = 0; b < 8; b++) {
+      crc = (crc & 0x8000) ? (((crc << 1) ^ 0x1021) & 0xFFFF) : ((crc << 1) & 0xFFFF);
+    }
+  };
+  for (let i = 0; i < 10; i++) feed(buf[i]);
+  for (let i = HEADER_SIZE; i < HEADER_SIZE + payloadBytes; i++) feed(buf[i]);
+  const calc = crc & 0xFFFF;
+  const recv = (buf[10] << 8) | buf[11]; // little-endian in struct? packed -> LE on ESP32
+  // Note: struct is packed, uint16_t crc16 is little-endian on ESP32
+  return calc === recv;
+}
+
+// ============ STATE ============
+let bleDevice = null;
+let dataChar = null;
+let ctrlChar = null;
+let statusChar = null;
+let isConnected = false;
+let isRecording = false;
+let isCalibrated = false;
+
+let packetCount = 0;
+let sampleCount = 0;
+let crcErrors = 0;
+let overflowCount = 0;
+let i2cErrorCount = 0;
+let seqLast = -1;
+
+// Rate estimation
+let rateWindowStart = performance.now();
+let rateWindowSamples = 0;
+let currentRate = 0;
+
+// Chart buffers
+const accX = [], accY = [], accZ = [];
+const gyrX = [], gyrY = [], gyrZ = [];
+
+// ============ CHART RENDERING (canvas, no deps) ============
+function setupCanvas(canvas) {
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  canvas.width = Math.max(1, Math.floor(rect.width * dpr));
+  canvas.height = Math.max(1, Math.floor(rect.height * dpr));
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return ctx;
+}
+
+function drawChart(canvas, series, colors, yMin, yMax, unit) {
+  const ctx = setupCanvas(canvas);
+  const w = canvas.clientWidth;
+  const h = canvas.clientHeight;
+  ctx.clearRect(0, 0, w, h);
+
+  // Grid
+  ctx.strokeStyle = "#1a2330";
+  ctx.lineWidth = 1;
+  const rows = 4;
+  for (let i = 0; i <= rows; i++) {
+    const y = (h * i) / rows;
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+  }
+
+  // Auto-scale if not fixed
+  let lo = yMin, hi = yMax;
+  if (lo === undefined || hi === undefined) {
+    lo = Infinity; hi = -Infinity;
+    for (const s of series) for (const v of s) { if (v < lo) lo = v; if (v > hi) hi = v; }
+    if (!isFinite(lo)) { lo = -1; hi = 1; }
+    if (hi - lo < 1e-3) { hi += 1; lo -= 1; }
+    const pad = (hi - lo) * 0.1;
+    lo -= pad; hi += pad;
+  }
+  const range = hi - lo;
+
+  // Y axis labels
+  ctx.fillStyle = "#7c8aa0";
+  ctx.font = "10px JetBrains Mono, monospace";
+  ctx.textAlign = "left";
+  for (let i = 0; i <= rows; i++) {
+    const val = hi - (range * i) / rows;
+    const y = (h * i) / rows + 12;
+    ctx.fillText(val.toFixed(1), 4, y);
+  }
+
+  // Series
+  const n = CHART_POINTS;
+  for (let s = 0; s < series.length; s++) {
+    const data = series[s];
+    if (data.length < 2) continue;
+    ctx.strokeStyle = colors[s];
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    for (let i = 0; i < data.length; i++) {
+      const x = (i / (n - 1)) * w;
+      const y = h - ((data[i] - lo) / range) * h;
+      if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+}
+
+function renderCharts() {
+  drawChart(el.accChart, [accX, accY, accZ], ["#ff6b6b", "#7ee787", "#4cc2ff"], -2, 2);
+  drawChart(el.gyrChart, [gyrX, gyrY, gyrZ], ["#ff6b6b", "#7ee787", "#4cc2ff"], -300, 300);
+}
+
+function pushSample(ax, ay, az, gx, gy, gz) {
+  accX.push(ax); accY.push(ay); accZ.push(az);
+  gyrX.push(gx); gyrY.push(gy); gyrZ.push(gz);
+  while (accX.length > CHART_POINTS) { accX.shift(); accY.shift(); accZ.shift(); }
+  while (gyrX.length > CHART_POINTS) { gyrX.shift(); gyrY.shift(); gyrZ.shift(); }
+}
+
+// ============ UI UPDATE ============
+function setConnectedUI(connected) {
+  isConnected = connected;
+  el.connPill.classList.toggle("connected", connected);
+  el.connText.textContent = connected ? "Connected" : "Disconnected";
+  el.btnConnect.disabled = connected;
+  el.btnDisconnect.disabled = !connected;
+  [el.btnStart, el.btnStop, el.btnCal, el.btnReset, el.btnPing].forEach(b => b.disabled = !connected);
+}
+
+function setRecordingUI(rec) {
+  isRecording = rec;
+  el.recPill.classList.toggle("recording", rec);
+  el.recText.textContent = rec ? "Recording" : "Idle";
+}
+
+function updateRate() {
+  const now = performance.now();
+  const elapsed = (now - rateWindowStart) / 1000;
+  if (elapsed >= 0.5) {
+    currentRate = rateWindowSamples / elapsed;
+    el.rateVal.textContent = currentRate.toFixed(0);
+    rateWindowStart = now;
+    rateWindowSamples = 0;
+  }
+}
+
+// ============ PACKET PARSER ============
+function handleDataNotification(event) {
+  const buf = new Uint8Array(event.target.value.buffer);
+  if (buf.length < HEADER_SIZE) return;
+
+  const magic = buf[0];
+  if (magic !== PACKET_MAGIC) {
+    log(`Bad magic 0x${magic.toString(16)}`, "err");
+    return;
+  }
+
+  const versionFlags = buf[1];
+  if ((versionFlags & 0x0F) !== PACKET_VERSION) {
+    log(`Unsupported version ${versionFlags & 0x0F}`, "err");
+    return;
+  }
+
+  if (!verifyPacket(buf)) {
+    crcErrors++;
+    el.crcErr.textContent = crcErrors;
+    log("CRC mismatch — packet dropped", "err");
+    return;
+  }
+
+  const seq = buf[2] | (buf[3] << 8);
+  const t0 = (buf[4] | (buf[5] << 8) | (buf[6] << 16) | (buf[7] << 24)) >>> 0;
+  const count = buf[8];
+  const rangeConfig = buf[9];
+
+  const recordingFlag = !!(versionFlags & FLAG_RECORDING);
+  const calibratedFlag = !!(versionFlags & FLAG_CALIBRATED);
+  const i2cErrFlag = !!(versionFlags & FLAG_I2C_ERROR);
+  const overflowFlag = !!(versionFlags & FLAG_OVERFLOW);
+
+  if (recordingFlag !== isRecording) setRecordingUI(recordingFlag);
+  isCalibrated = calibratedFlag;
+  el.stCal.textContent = calibratedFlag ? "Yes" : "No";
+
+  const afsIdx = rangeConfig & 0x03;
+  const gfsIdx = (rangeConfig >> 2) & 0x03;
+  el.stAfs.textContent = ["±2g", "±4g", "±8g", "±16g"][afsIdx] || "?";
+  el.stGfs.textContent = ["±250", "±500", "±1000", "±2000"][gfsIdx] + " °/s";
+
+  if (seqLast >= 0 && seq !== ((seqLast + 1) & 0xFFFF)) {
+    const dropped = (seq - seqLast - 1) & 0xFFFF;
+    if (dropped > 0 && dropped < 1000) log(`Seq gap: ${dropped} packet(s)`, "err");
+  }
+  seqLast = seq;
+  el.stSeq.textContent = seq;
+
+  if (i2cErrFlag) i2cErrorCount++;
+  if (overflowFlag) overflowCount++;
+  el.i2cErr.textContent = i2cErrorCount;
+  el.ovf.textContent = overflowCount;
+
+  packetCount++;
+  el.pktCount.textContent = packetCount;
+
+  // Parse samples
+  const offset = HEADER_SIZE;
+  const view = new DataView(buf.buffer);
+  let lastAx = 0, lastAy = 0, lastAz = 0, lastGx = 0, lastGy = 0, lastGz = 0;
+
+  for (let i = 0; i < count; i++) {
+    const o = offset + i * SAMPLE_SIZE;
+    if (o + SAMPLE_SIZE > buf.length) break;
+    // dt_us (uint16)
+    const dt = view.getUint16(o, true);
+    const axRaw = view.getInt16(o + 2, true);
+    const ayRaw = view.getInt16(o + 4, true);
+    const azRaw = view.getInt16(o + 6, true);
+    const gxRaw = view.getInt16(o + 8, true);
+    const gyRaw = view.getInt16(o + 10, true);
+    const gzRaw = view.getInt16(o + 12, true);
+
+    // Convert to physical units
+    const ax = axRaw / ACCEL_LSB_PER_G;
+    const ay = ayRaw / ACCEL_LSB_PER_G;
+    const az = azRaw / ACCEL_LSB_PER_G;
+    const gx = gxRaw / GYRO_LSB_PER_DPS;
+    const gy = gyRaw / GYRO_LSB_PER_DPS;
+    const gz = gzRaw / GYRO_LSB_PER_DPS;
+
+    pushSample(ax, ay, az, gx, gy, gz);
+
+    lastAx = ax; lastAy = ay; lastAz = az;
+    lastGx = gx; lastGy = gy; lastGz = gz;
+
+    sampleCount++;
+    rateWindowSamples++;
+  }
+
+  el.smpCount.textContent = sampleCount;
+  updateRate();
+
+  // Latest values
+  el.ax.textContent = lastAx.toFixed(3);
+  el.ay.textContent = lastAy.toFixed(3);
+  el.az.textContent = lastAz.toFixed(3);
+  el.gx.textContent = lastGx.toFixed(1);
+  el.gy.textContent = lastGy.toFixed(1);
+  el.gz.textContent = lastGz.toFixed(1);
+}
+
+// ============ STATUS JSON ============
+function handleStatusNotification(event) {
+  const text = new TextDecoder().decode(event.target.value);
+  try {
+    const s = JSON.parse(text);
+    el.stName.textContent = DEVICE_NAME;
+    el.stWho.textContent = s.who || "—";
+    el.stAddr.textContent = s.addr || "—";
+    el.stMtu.textContent = s.mtu || "—";
+    el.stSeq.textContent = s.seq ?? "—";
+    if (s.rec !== undefined && s.rec !== (isRecording ? 1 : 0)) setRecordingUI(!!s.rec);
+    if (s.cal !== undefined) { isCalibrated = !!s.cal; el.stCal.textContent = s.cal ? "Yes" : "No"; }
+    if (s.ovf !== undefined) { overflowCount = s.ovf; el.ovf.textContent = s.ovf; }
+    if (s.i2cErr !== undefined) { i2cErrorCount = s.i2cErr; el.i2cErr.textContent = s.i2cErr; }
+    log(`Status: ${text}`, "info");
+  } catch (e) {
+    log(`Status parse error: ${e.message}`, "err");
+  }
+}
+
+// ============ WEB BLUETOOTH ============
+async function connect() {
+  if (!navigator.bluetooth) {
+    showBanner("Web Bluetooth is not supported in this browser. Use Chrome or Edge over HTTPS/localhost.", "err");
+    return;
+  }
+  hideBanner();
+  try {
+    log("Requesting device…", "info");
+    bleDevice = await navigator.bluetooth.requestDevice({
+      filters: [{ name: DEVICE_NAME }, { services: [SERVICE_UUID] }],
+      optionalServices: [SERVICE_UUID],
+    });
+
+    bleDevice.addEventListener("gattserverdisconnected", onDisconnected);
+
+    log("Connecting to GATT server…", "info");
+    const server = await bleDevice.gatt.connect();
+    const service = await server.getPrimaryService(SERVICE_UUID);
+
+    dataChar = await service.getCharacteristic(DATA_CHAR_UUID);
+    ctrlChar = await service.getCharacteristic(CTRL_CHAR_UUID);
+    statusChar = await service.getCharacteristic(STATUS_CHAR_UUID);
+
+    await dataChar.startNotifications();
+    dataChar.addEventListener("characteristicvaluechanged", handleDataNotification);
+
+    await statusChar.startNotifications();
+    statusChar.addEventListener("characteristicvaluechanged", handleStatusNotification);
+
+    // Try to read status once
+    try {
+      const v = await statusChar.readValue();
+      handleStatusNotification({ target: { value: v } });
+    } catch (_) {}
+
+    el.stName.textContent = bleDevice.name || DEVICE_NAME;
+    setConnectedUI(true);
+    log(`Connected to ${bleDevice.name}`, "ok");
+    showBanner("Connected. Press Start Recording to stream (data flows continuously once connected).", "ok");
+  } catch (e) {
+    log(`Connect failed: ${e.message}`, "err");
+    showBanner(`Connect failed: ${e.message}`, "err");
+  }
+}
+
+function onDisconnected() {
+  log("Device disconnected", "err");
+  setConnectedUI(false);
+  setRecordingUI(false);
+  dataChar = null; ctrlChar = null; statusChar = null;
+  showBanner("Disconnected. Press Connect to reconnect.", "warn");
+}
+
+async function disconnect() {
+  if (bleDevice && bleDevice.gatt.connected) {
+    bleDevice.gatt.disconnect();
+  }
+}
+
+async function sendCmd(cmd) {
+  if (!ctrlChar) return;
+  try {
+    await ctrlChar.writeValueWithoutResponse(new Uint8Array([cmd]));
+    log(`Sent command 0x${cmd.toString(16).padStart(2, "0")}`, "info");
+  } catch (e) {
+    log(`Command failed: ${e.message}`, "err");
+  }
+}
+
+// ============ EVENT WIRING ============
+el.btnConnect.addEventListener("click",
