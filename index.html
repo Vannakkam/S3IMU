@@ -9,45 +9,20 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
 <style>
   :root {
-    --bg: #f4f7fb;
-    --panel: #ffffff;
-    --panel2: #f0f4fa;
-    --border: #c9d4e3;
-    --text: #0d1b2a;
-    --muted: #4a5a70;
-    --accent: #0b6bcb;
-    --accent2: #157f3b;
-    --warn: #9a5b00;
-    --err: #b00020;
-    --grid: #dbe4ef;
-    --x: #d32f2f;
-    --y: #2e7d32;
-    --z: #1565c0;
+    --bg: #f4f7fb; --panel: #ffffff; --panel2: #f0f4fa;
+    --border: #c9d4e3; --text: #0d1b2a; --muted: #4a5a70;
+    --accent: #0b6bcb; --accent2: #157f3b; --warn: #9a5b00; --err: #b00020;
+    --grid: #dbe4ef; --x: #d32f2f; --y: #2e7d32; --z: #1565c0;
   }
   body.dark {
-    --bg: #0b0f14;
-    --panel: #121821;
-    --panel2: #0f141c;
-    --border: #2a3648;
-    --text: #eef4fb;
-    --muted: #9fb0c7;
-    --accent: #4cc2ff;
-    --accent2: #7ee787;
-    --warn: #ffb454;
-    --err: #ff6b6b;
-    --grid: #1e2836;
-    --x: #ff6b6b;
-    --y: #7ee787;
-    --z: #4cc2ff;
+    --bg: #0b0f14; --panel: #121821; --panel2: #0f141c;
+    --border: #2a3648; --text: #eef4fb; --muted: #9fb0c7;
+    --accent: #4cc2ff; --accent2: #7ee787; --warn: #ffb454; --err: #ff6b6b;
+    --grid: #1e2836; --x: #ff6b6b; --y: #7ee787; --z: #4cc2ff;
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); }
-  body {
-    font-family: "IBM Plex Sans", system-ui, sans-serif;
-    font-size: 18px;
-    line-height: 1.45;
-    -webkit-font-smoothing: antialiased;
-  }
+  body { font-family: "IBM Plex Sans", system-ui, sans-serif; font-size: 18px; line-height: 1.45; -webkit-font-smoothing: antialiased; }
   .mono { font-family: "JetBrains Mono", ui-monospace, monospace; }
 
   header {
@@ -58,7 +33,6 @@
   header h1 { font-size: 22px; font-weight: 700; margin: 0; }
   header h1 span { color: var(--accent); }
   .spacer { flex: 1; }
-
   .pill {
     display: inline-flex; align-items: center; gap: 8px;
     padding: 8px 14px; border-radius: 999px;
@@ -82,24 +56,18 @@
   button.primary:hover:not(:disabled) { filter: brightness(1.1); color: #fff; }
   button.danger { border-color: var(--err); color: var(--err); }
   button.danger:hover:not(:disabled) { background: var(--err); color: #fff; }
+  button.success { border-color: var(--accent2); color: var(--accent2); }
+  button.success:hover:not(:disabled) { background: var(--accent2); color: #fff; }
   button.small { font-size: 15px; min-height: 42px; padding: 9px 14px; }
 
   main { padding: 20px 22px 60px; max-width: 1500px; margin: 0 auto; }
-
   .grid { display: grid; gap: 16px; }
   .grid.cols-4 { grid-template-columns: repeat(4, 1fr); }
-  .grid.cols-2 { grid-template-columns: repeat(2, 1fr); }
-  @media (max-width: 1100px) { .grid.cols-4 { grid-template-columns: repeat(2, 1fr); } .grid.cols-2 { grid-template-columns: 1fr; } }
+  @media (max-width: 1100px) { .grid.cols-4 { grid-template-columns: repeat(2, 1fr); } }
   @media (max-width: 640px) { .grid.cols-4 { grid-template-columns: 1fr; } }
 
-  .card {
-    background: var(--panel); border: 2px solid var(--border);
-    border-radius: 14px; padding: 18px 20px;
-  }
-  .card h3 {
-    margin: 0 0 14px; font-size: 14px; font-weight: 700;
-    color: var(--muted); text-transform: uppercase; letter-spacing: 1px;
-  }
+  .card { background: var(--panel); border: 2px solid var(--border); border-radius: 14px; padding: 18px 20px; }
+  .card h3 { margin: 0 0 14px; font-size: 14px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
   .metric { font-family: "JetBrains Mono", monospace; font-size: 34px; font-weight: 700; }
   .metric .unit { font-size: 18px; color: var(--muted); font-weight: 500; margin-left: 6px; }
   .metric-row { display: flex; justify-content: space-between; align-items: baseline; padding: 4px 0; }
@@ -111,11 +79,6 @@
   .legend { display: flex; gap: 18px; margin-top: 10px; font-size: 16px; font-weight: 600; color: var(--muted); }
   .legend span { display: inline-flex; align-items: center; gap: 7px; }
   .legend i { width: 16px; height: 4px; border-radius: 2px; display: inline-block; }
-
-  .status-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
-  .stat { background: var(--panel2); border: 2px solid var(--border); border-radius: 10px; padding: 10px 12px; }
-  .stat .k { font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spacing: .6px; font-weight: 700; }
-  .stat .v { font-family: "JetBrains Mono", monospace; font-size: 18px; font-weight: 600; margin-top: 4px; }
 
   .log {
     background: var(--panel2); border: 2px solid var(--border); border-radius: 10px;
@@ -129,7 +92,6 @@
   .log .info { color: var(--accent); font-weight: 600; }
 
   .controls { display: flex; flex-wrap: wrap; gap: 12px; }
-
   .banner {
     padding: 16px 18px; border-radius: 12px; margin-bottom: 18px;
     font-size: 18px; font-weight: 600; border: 2px solid var(--border); background: var(--panel);
@@ -138,10 +100,7 @@
   .banner.err { border-color: var(--err); color: var(--err); background: color-mix(in srgb, var(--err) 10%, var(--panel)); }
   .banner.ok { border-color: var(--accent2); color: var(--accent2); background: color-mix(in srgb, var(--accent2) 10%, var(--panel)); }
 
-  .sensor-card {
-    background: var(--panel); border: 2px solid var(--border); border-radius: 14px;
-    padding: 16px 18px; margin-bottom: 16px;
-  }
+  .sensor-card { background: var(--panel); border: 2px solid var(--border); border-radius: 14px; padding: 16px 18px; margin-bottom: 16px; }
   .sensor-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
   .sensor-head .mac { font-family: "JetBrains Mono", monospace; font-size: 17px; font-weight: 700; }
   .sensor-head .name { font-size: 17px; font-weight: 700; }
@@ -161,13 +120,28 @@
   <span class="pill" id="connPill"><span class="dot"></span><span id="connText">No sensors</span></span>
   <span class="pill" id="recPill"><span class="dot"></span><span id="recText">Idle</span></span>
   <div class="spacer"></div>
-  <button class="primary" id="btnConnect">Connect sensor</button>
-  <button class="danger" id="btnDisconnect" disabled>Disconnect all</button>
   <button class="small" id="btnTheme">Dark mode</button>
 </header>
 
 <main>
   <div id="banner" class="banner" style="display:none"></div>
+
+  <!-- ============ 5-BUTTON WORKFLOW ============ -->
+  <div class="card" style="margin-bottom:18px">
+    <h3>Workflow — 1. Pair · 2. Start Recording · 3. Stop Recording · 4. Refresh Data · 5. Download CSV</h3>
+    <div class="controls">
+      <button class="primary" id="btnPair">1. Pair sensor</button>
+      <button class="success" id="btnStartRec" disabled>2. Start Recording</button>
+      <button class="danger" id="btnStopRec" disabled>3. Stop Recording</button>
+      <button id="btnRefresh" disabled>4. Refresh Data</button>
+      <button class="primary" id="btnDownload" disabled>5. Download .csv</button>
+    </div>
+    <div style="margin-top:14px">
+      <div class="metric-row"><span class="label">Buffer status</span><span class="val mono" id="bufStatus">0 rows in memory</span></div>
+      <div class="metric-row"><span class="label">Sensors in buffer</span><span class="val mono" id="bufSensors">—</span></div>
+      <div class="metric-row"><span class="label">Recording state</span><span class="val mono" id="recState">Stopped</span></div>
+    </div>
+  </div>
 
   <div class="grid cols-4" style="margin-bottom:18px">
     <div class="card">
@@ -192,27 +166,15 @@
     </div>
   </div>
 
-  <div class="card" style="margin-bottom:18px">
-    <h3>CSV logging (multi-sensor, MAC-tagged)</h3>
-    <div class="controls" style="margin-bottom:12px">
-      <button class="primary" id="btnCsvStart" disabled>Start CSV logging</button>
-      <button class="danger" id="btnCsvStop" disabled>Stop &amp; download CSV</button>
-      <button class="small" id="btnCsvClear" disabled>Clear CSV buffer</button>
-    </div>
-    <div class="metric-row"><span class="label">Logging status</span><span class="val mono" id="csvStatus">Idle</span></div>
-    <div class="metric-row"><span class="label">Sensors in CSV</span><span class="val mono" id="csvSensors">—</span></div>
-  </div>
-
   <div id="sensorList"></div>
 
   <div class="card" style="margin-bottom:18px">
-    <h3>Controls (broadcast to all connected sensors)</h3>
+    <h3>Broadcast controls (all connected sensors)</h3>
     <div class="controls">
-      <button id="btnStart" disabled>Start recording</button>
-      <button id="btnStop" disabled>Stop recording</button>
       <button id="btnCal" disabled>Calibrate gyro</button>
       <button id="btnReset" disabled>Reset counters</button>
       <button id="btnPing" disabled>Ping</button>
+      <button class="danger" id="btnDisconnectAll" disabled>Disconnect all</button>
     </div>
   </div>
 
@@ -223,7 +185,7 @@
 </main>
 
 <script>
-// ============ CONFIG (must match ESP32 sketch) ============
+// ============ CONFIG ============
 const SERVICE_UUID     = "6e400001-b5a3-f393-e0a9-e50e24dcca9e";
 const CTRL_CHAR_UUID   = "6e400002-b5a3-f393-e0a9-e50e24dcca9e";
 const DATA_CHAR_UUID   = "6e400003-b5a3-f393-e0a9-e50e24dcca9e";
@@ -254,12 +216,11 @@ const $ = (id) => document.getElementById(id);
 const el = {
   connPill: $("connPill"), connText: $("connText"),
   recPill: $("recPill"), recText: $("recText"),
-  btnConnect: $("btnConnect"), btnDisconnect: $("btnDisconnect"),
   btnTheme: $("btnTheme"),
-  btnStart: $("btnStart"), btnStop: $("btnStop"), btnCal: $("btnCal"),
-  btnReset: $("btnReset"), btnPing: $("btnPing"),
-  btnCsvStart: $("btnCsvStart"), btnCsvStop: $("btnCsvStop"), btnCsvClear: $("btnCsvClear"),
-  csvStatus: $("csvStatus"), csvSensors: $("csvSensors"),
+  btnPair: $("btnPair"), btnStartRec: $("btnStartRec"), btnStopRec: $("btnStopRec"),
+  btnRefresh: $("btnRefresh"), btnDownload: $("btnDownload"),
+  btnCal: $("btnCal"), btnReset: $("btnReset"), btnPing: $("btnPing"), btnDisconnectAll: $("btnDisconnectAll"),
+  bufStatus: $("bufStatus"), bufSensors: $("bufSensors"), recState: $("recState"),
   sensorCount: $("sensorCount"), recCount: $("recCount"),
   smpCount: $("smpCount"), pktCount: $("pktCount"), csvRows: $("csvRows"),
   ovf: $("ovf"), i2cErr: $("i2cErr"), crcErr: $("crcErr"),
@@ -286,7 +247,7 @@ function showBanner(msg, cls = "warn") {
 }
 function hideBanner() { el.banner.style.display = "none"; }
 
-// ============ CRC-16/CCITT-FALSE (matches firmware) ============
+// ============ CRC ============
 function verifyPacket(buf) {
   if (buf.length < HEADER_SIZE) return false;
   const payloadBytes = buf.length - HEADER_SIZE;
@@ -308,60 +269,41 @@ function verifyPacket(buf) {
 let packetCount = 0;
 let sampleCount = 0;
 let crcErrors = 0;
-let overflowCount = 0;
-let i2cErrorCount = 0;
-let csvRowCount = 0;
-let csvLogging = false;
-let csvRows = []; // array of CSV line strings
+
+// CSV data buffer: array of line strings. Recording writes into it.
+let csvRows = [];
 let csvSensors = new Set();
+let isRecordingGlobal = false;
 
-const sensors = new Map(); // key: device.id -> sensor object
+const sensors = new Map();
 
-// ============ SENSOR OBJECT ============
-function createSensor(device) {
-  const id = device.id || ("sensor-" + Math.random().toString(36).slice(2, 10));
-  const mac = normalizeMac(device.id) || device.id || "unknown";
-  const s = {
-    id,
-    mac,
-    name: device.name || DEVICE_NAME,
-    device,
-    dataChar: null,
-    ctrlChar: null,
-    statusChar: null,
-    connected: false,
-    recording: false,
-    calibrated: false,
-    packetCount: 0,
-    sampleCount: 0,
-    crcErrors: 0,
-    overflow: 0,
-    i2cErr: 0,
-    seqLast: -1,
-    rateWindowStart: performance.now(),
-    rateWindowSamples: 0,
-    rate: 0,
-    last: { ax: 0, ay: 0, az: 0, gx: 0, gy: 0, gz: 0 },
-    accX: [], accY: [], accZ: [],
-    gyrX: [], gyrY: [], gyrZ: [],
-    ui: null,
-  };
-  return s;
-}
-
-// BLE device.id is a UUID on Chrome, not a MAC. Try to extract a MAC-like
-// address if the platform exposes it; otherwise fall back to the id.
+// ============ SENSOR ============
 function normalizeMac(id) {
   if (!id) return null;
   const m = String(id).match(/([0-9a-fA-F]{2}[:-]){5}[0-9a-fA-F]{2}/);
   if (m) return m[0].toUpperCase().replace(/-/g, ":");
-  // Chrome sometimes gives a 32-char hex string; format as MAC-like groups
   const hex = String(id).replace(/[^0-9a-fA-F]/g, "");
   if (hex.length === 32) {
     return (hex.slice(0, 2) + ":" + hex.slice(2, 4) + ":" + hex.slice(4, 6) + ":" +
             hex.slice(6, 8) + ":" + hex.slice(8, 10) + ":" + hex.slice(10, 12)).toUpperCase();
   }
   return null;
+}
+
+function createSensor(device) {
+  const id = device.id || ("sensor-" + Math.random().toString(36).slice(2, 10));
+  const mac = normalizeMac(device.id) || device.id || "unknown";
+  return {
+    id, mac, name: device.name || DEVICE_NAME, device,
+    dataChar: null, ctrlChar: null, statusChar: null,
+    connected: false, recording: false, calibrated: false,
+    packetCount: 0, sampleCount: 0, crcErrors: 0, overflow: 0, i2cErr: 0,
+    seqLast: -1,
+    rateWindowStart: performance.now(), rateWindowSamples: 0, rate: 0,
+    last: { ax: 0, ay: 0, az: 0, gx: 0, gy: 0, gz: 0 },
+    accX: [], accY: [], accZ: [], gyrX: [], gyrY: [], gyrZ: [],
+    ui: null,
+  };
 }
 
 // ============ SENSOR UI ============
@@ -453,7 +395,7 @@ function removeSensorUI(s) {
   }
 }
 
-// ============ CHART RENDERING ============
+// ============ CHARTS ============
 function setupCanvas(canvas) {
   const dpr = window.devicePixelRatio || 1;
   const rect = canvas.getBoundingClientRect();
@@ -463,56 +405,40 @@ function setupCanvas(canvas) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   return ctx;
 }
-
-function getCssVar(name) {
-  return getComputedStyle(document.body).getPropertyValue(name).trim();
-}
+function getCssVar(name) { return getComputedStyle(document.body).getPropertyValue(name).trim(); }
 
 function drawChart(canvas, series, colors, yMin, yMax) {
   if (!canvas) return;
   const ctx = setupCanvas(canvas);
-  const w = canvas.clientWidth;
-  const h = canvas.clientHeight;
+  const w = canvas.clientWidth, h = canvas.clientHeight;
   ctx.clearRect(0, 0, w, h);
-
   const gridColor = getCssVar("--grid") || "#dbe4ef";
   const mutedColor = getCssVar("--muted") || "#4a5a70";
-
-  ctx.strokeStyle = gridColor;
-  ctx.lineWidth = 1;
+  ctx.strokeStyle = gridColor; ctx.lineWidth = 1;
   const rows = 4;
   for (let i = 0; i <= rows; i++) {
     const y = (h * i) / rows;
     ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
   }
-
   let lo = yMin, hi = yMax;
   if (lo === undefined || hi === undefined) {
     lo = Infinity; hi = -Infinity;
     for (const s of series) for (const v of s) { if (v < lo) lo = v; if (v > hi) hi = v; }
     if (!isFinite(lo)) { lo = -1; hi = 1; }
     if (hi - lo < 1e-3) { hi += 1; lo -= 1; }
-    const pad = (hi - lo) * 0.1;
-    lo -= pad; hi += pad;
+    const pad = (hi - lo) * 0.1; lo -= pad; hi += pad;
   }
   const range = hi - lo;
-
-  ctx.fillStyle = mutedColor;
-  ctx.font = "13px JetBrains Mono, monospace";
-  ctx.textAlign = "left";
+  ctx.fillStyle = mutedColor; ctx.font = "13px JetBrains Mono, monospace"; ctx.textAlign = "left";
   for (let i = 0; i <= rows; i++) {
     const val = hi - (range * i) / rows;
-    const y = (h * i) / rows + 16;
-    ctx.fillText(val.toFixed(1), 6, y);
+    ctx.fillText(val.toFixed(1), 6, (h * i) / rows + 16);
   }
-
   const n = CHART_POINTS;
   for (let s = 0; s < series.length; s++) {
     const data = series[s];
     if (data.length < 2) continue;
-    ctx.strokeStyle = colors[s];
-    ctx.lineWidth = 2;
-    ctx.beginPath();
+    ctx.strokeStyle = colors[s]; ctx.lineWidth = 2; ctx.beginPath();
     for (let i = 0; i < data.length; i++) {
       const x = (i / (n - 1)) * w;
       const y = h - ((data[i] - lo) / range) * h;
@@ -521,7 +447,6 @@ function drawChart(canvas, series, colors, yMin, yMax) {
     ctx.stroke();
   }
 }
-
 function renderSensorCharts(s) {
   if (!s.ui) return;
   const x = getCssVar("--x") || "#d32f2f";
@@ -530,7 +455,6 @@ function renderSensorCharts(s) {
   drawChart(s.ui.accCanvas, [s.accX, s.accY, s.accZ], [x, y, z], -2, 2);
   drawChart(s.ui.gyrCanvas, [s.gyrX, s.gyrY, s.gyrZ], [x, y, z], -300, 300);
 }
-
 function pushSample(s, ax, ay, az, gx, gy, gz) {
   s.accX.push(ax); s.accY.push(ay); s.accZ.push(az);
   s.gyrX.push(gx); s.gyrY.push(gy); s.gyrZ.push(gz);
@@ -538,76 +462,26 @@ function pushSample(s, ax, ay, az, gx, gy, gz) {
   while (s.gyrX.length > CHART_POINTS) { s.gyrX.shift(); s.gyrY.shift(); s.gyrZ.shift(); }
 }
 
-// ============ CSV LOGGING ============
-const CSV_HEADER = "timestamp_iso,sensor_mac,sensor_name,seq,dt_us,ax_g,ay_g,az_g,gx_dps,gy_dps,gz_dps,flags\n";
-
+// ============ CSV BUFFER (always captures while recording) ============
 function csvEscape(v) {
   const s = String(v);
   return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
 }
-
 function appendCsvRow(s, seq, dtUs, ax, ay, az, gx, gy, gz, flags) {
-  if (!csvLogging) return;
+  if (!isRecordingGlobal) return;
   const ts = new Date().toISOString();
-  const row = [
-    ts,
-    csvEscape(s.mac),
-    csvEscape(s.name),
-    seq,
-    dtUs,
+  csvRows.push([
+    ts, csvEscape(s.mac), csvEscape(s.name), seq, dtUs,
     ax.toFixed(4), ay.toFixed(4), az.toFixed(4),
-    gx.toFixed(3), gy.toFixed(3), gz.toFixed(3),
-    flags,
-  ].join(",");
-  csvRows.push(row);
-  csvRowCount++;
-  el.csvRows.textContent = csvRowCount;
+    gx.toFixed(3), gy.toFixed(3), gz.toFixed(3), flags,
+  ].join(","));
   csvSensors.add(s.mac);
-  el.csvSensors.textContent = Array.from(csvSensors).join(", ");
+  el.csvRows.textContent = csvRows.length;
+  updateBufferUI();
 }
-
-function downloadCsv() {
-  if (csvRows.length === 0) {
-    showBanner("No CSV data to download. Start CSV logging and connect a sensor first.", "warn");
-    return;
-  }
-  const blob = new Blob([CSV_HEADER + csvRows.join("\n") + "\n"], { type: "text/csv" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  const stamp = new Date().toISOString().replace(/[:.]/g, "-");
-  a.href = url;
-  a.download = `xiao_imu_${stamp}.csv`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
-  log(`CSV downloaded (${csvRows.length} rows)`, "ok");
-}
-
-function startCsvLogging() {
-  csvLogging = true;
-  el.csvStatus.textContent = "Logging";
-  el.btnCsvStart.disabled = true;
-  el.btnCsvStop.disabled = false;
-  el.btnCsvClear.disabled = false;
-  log("CSV logging started", "ok");
-}
-function stopCsvLogging() {
-  csvLogging = false;
-  el.csvStatus.textContent = "Stopped";
-  el.btnCsvStart.disabled = false;
-  el.btnCsvStop.disabled = true;
-  el.btnCsvClear.disabled = false;
-  log("CSV logging stopped", "info");
-  downloadCsv();
-}
-function clearCsvBuffer() {
-  csvRows = [];
-  csvRowCount = 0;
-  csvSensors.clear();
-  el.csvRows.textContent = "0";
-  el.csvSensors.textContent = "—";
-  log("CSV buffer cleared", "info");
+function updateBufferUI() {
+  el.bufStatus.textContent = csvRows.length + " rows in memory";
+  el.bufSensors.textContent = csvSensors.size ? Array.from(csvSensors).join(", ") : "—";
 }
 
 // ============ PACKET PARSER ============
@@ -615,49 +489,32 @@ function handleDataNotification(s, event) {
   const buf = new Uint8Array(event.target.value.buffer);
   if (buf.length < HEADER_SIZE) return;
 
-  if (buf[0] !== PACKET_MAGIC) {
-    log(`[${s.mac}] Bad magic 0x${buf[0].toString(16)}`, "err");
-    return;
-  }
+  if (buf[0] !== PACKET_MAGIC) { log(`[${s.mac}] Bad magic 0x${buf[0].toString(16)}`, "err"); return; }
   const versionFlags = buf[1];
-  if ((versionFlags & 0x0F) !== PACKET_VERSION) {
-    log(`[${s.mac}] Unsupported version ${versionFlags & 0x0F}`, "err");
-    return;
-  }
+  if ((versionFlags & 0x0F) !== PACKET_VERSION) { log(`[${s.mac}] Bad version`, "err"); return; }
   if (!verifyPacket(buf)) {
-    s.crcErrors++;
-    crcErrors++;
-    el.crcErr.textContent = crcErrors;
+    s.crcErrors++; crcErrors++; el.crcErr.textContent = crcErrors;
     if (s.ui) s.ui.crc.textContent = s.crcErrors;
-    log(`[${s.mac}] CRC mismatch — dropped`, "err");
     return;
   }
 
   const seq = buf[2] | (buf[3] << 8);
   const count = buf[8];
-  const rangeConfig = buf[9];
-
   const recordingFlag = !!(versionFlags & FLAG_RECORDING);
   const calibratedFlag = !!(versionFlags & FLAG_CALIBRATED);
-  const i2cErrFlag = !!(versionFlags & FLAG_I2C_ERROR);
-  const overflowFlag = !!(versionFlags & FLAG_OVERFLOW);
+  if (versionFlags & FLAG_I2C_ERROR) s.i2cErr++;
+  if (versionFlags & FLAG_OVERFLOW) s.overflow++;
 
   s.recording = recordingFlag;
   s.calibrated = calibratedFlag;
-  if (i2cErrFlag) s.i2cErr++;
-  if (overflowFlag) s.overflow++;
 
   if (s.seqLast >= 0 && seq !== ((s.seqLast + 1) & 0xFFFF)) {
     const dropped = (seq - s.seqLast - 1) & 0xFFFF;
-    if (dropped > 0 && dropped < 1000) {
-      log(`[${s.mac}] Seq gap: ${dropped} packet(s)`, "err");
-    }
+    if (dropped > 0 && dropped < 1000) log(`[${s.mac}] Seq gap: ${dropped}`, "err");
   }
   s.seqLast = seq;
-  s.packetCount++;
-  packetCount++;
+  s.packetCount++; packetCount++;
 
-  // Update per-sensor UI badges
   if (s.ui) {
     s.ui.rec.textContent = recordingFlag ? "Recording" : "Idle";
     s.ui.rec.classList.toggle("rec", recordingFlag);
@@ -669,37 +526,25 @@ function handleDataNotification(s, event) {
     s.ui.crc.textContent = s.crcErrors;
   }
 
-  const offset = HEADER_SIZE;
   const view = new DataView(buf.buffer);
   let lastAx = s.last.ax, lastAy = s.last.ay, lastAz = s.last.az;
   let lastGx = s.last.gx, lastGy = s.last.gy, lastGz = s.last.gz;
 
   for (let i = 0; i < count; i++) {
-    const o = offset + i * SAMPLE_SIZE;
+    const o = HEADER_SIZE + i * SAMPLE_SIZE;
     if (o + SAMPLE_SIZE > buf.length) break;
     const dtUs = view.getUint16(o, true);
-    const axRaw = view.getInt16(o + 2, true);
-    const ayRaw = view.getInt16(o + 4, true);
-    const azRaw = view.getInt16(o + 6, true);
-    const gxRaw = view.getInt16(o + 8, true);
-    const gyRaw = view.getInt16(o + 10, true);
-    const gzRaw = view.getInt16(o + 12, true);
-
-    const ax = axRaw / ACCEL_LSB_PER_G;
-    const ay = ayRaw / ACCEL_LSB_PER_G;
-    const az = azRaw / ACCEL_LSB_PER_G;
-    const gx = gxRaw / GYRO_LSB_PER_DPS;
-    const gy = gyRaw / GYRO_LSB_PER_DPS;
-    const gz = gzRaw / GYRO_LSB_PER_DPS;
+    const ax = view.getInt16(o + 2, true) / ACCEL_LSB_PER_G;
+    const ay = view.getInt16(o + 4, true) / ACCEL_LSB_PER_G;
+    const az = view.getInt16(o + 6, true) / ACCEL_LSB_PER_G;
+    const gx = view.getInt16(o + 8, true) / GYRO_LSB_PER_DPS;
+    const gy = view.getInt16(o + 10, true) / GYRO_LSB_PER_DPS;
+    const gz = view.getInt16(o + 12, true) / GYRO_LSB_PER_DPS;
 
     pushSample(s, ax, ay, az, gx, gy, gz);
-
     lastAx = ax; lastAy = ay; lastAz = az;
     lastGx = gx; lastGy = gy; lastGz = gz;
-
-    s.sampleCount++;
-    sampleCount++;
-    s.rateWindowSamples++;
+    s.sampleCount++; sampleCount++; s.rateWindowSamples++;
 
     appendCsvRow(s, seq, dtUs, ax, ay, az, gx, gy, gz, versionFlags);
   }
@@ -716,7 +561,6 @@ function handleDataNotification(s, event) {
     s.ui.smp.textContent = s.sampleCount;
   }
 
-  // Rate estimate
   const now = performance.now();
   const elapsed = (now - s.rateWindowStart) / 1000;
   if (elapsed >= 0.5) {
@@ -726,13 +570,11 @@ function handleDataNotification(s, event) {
     if (s.ui) s.ui.rate.textContent = s.rate.toFixed(0) + " Hz";
   }
 
-  // Global counters
   el.smpCount.textContent = sampleCount;
   el.pktCount.textContent = packetCount;
   el.ovf.textContent = Array.from(sensors.values()).reduce((a, x) => a + x.overflow, 0);
   el.i2cErr.textContent = Array.from(sensors.values()).reduce((a, x) => a + x.i2cErr, 0);
   el.crcErr.textContent = crcErrors;
-
   renderSensorCharts(s);
 }
 
@@ -741,10 +583,10 @@ function handleStatusNotification(s, event) {
   log(`[${s.mac}] Status: ${text}`, "info");
 }
 
-// ============ CONNECT ============
-async function connectSensor() {
+// ============ PAIR ============
+async function pairSensor() {
   if (!navigator.bluetooth) {
-    showBanner("Web Bluetooth is not available. Use Chrome or Edge, and serve this page over HTTPS or localhost.", "err");
+    showBanner("Web Bluetooth not available. Use Chrome/Edge over HTTPS or localhost.", "err");
     return;
   }
   hideBanner();
@@ -754,16 +596,11 @@ async function connectSensor() {
       filters: [{ name: DEVICE_NAME }, { services: [SERVICE_UUID] }],
       optionalServices: [SERVICE_UUID],
     });
-
-    if (sensors.has(device.id)) {
-      log("That sensor is already connected.", "warn");
-      return;
-    }
+    if (sensors.has(device.id)) { log("Already paired.", "warn"); return; }
 
     const s = createSensor(device);
     sensors.set(s.id, s);
     buildSensorUI(s);
-
     device.addEventListener("gattserverdisconnected", () => onSensorDisconnected(s));
 
     log(`Connecting to ${s.name} (${s.mac})…`, "info");
@@ -776,57 +613,39 @@ async function connectSensor() {
 
     await s.dataChar.startNotifications();
     s.dataChar.addEventListener("characteristicvaluechanged", (e) => handleDataNotification(s, e));
-
     await s.statusChar.startNotifications();
     s.statusChar.addEventListener("characteristicvaluechanged", (e) => handleStatusNotification(s, e));
 
-    try {
-      const v = await s.statusChar.readValue();
-      handleStatusNotification(s, { target: { value: v } });
-    } catch (_) {}
-
     s.connected = true;
-    if (s.ui) {
-      s.ui.conn.textContent = "Connected";
-      s.ui.conn.classList.add("on");
-    }
+    if (s.ui) { s.ui.conn.textContent = "Connected"; s.ui.conn.classList.add("on"); }
     updateGlobalUI();
-    log(`Connected: ${s.name} [${s.mac}]`, "ok");
-    showBanner(`Connected to ${s.name}. You can connect more sensors, or start recording/logging.`, "ok");
+    log(`Paired: ${s.name} [${s.mac}]`, "ok");
+    showBanner("Sensor paired. Press 2. Start Recording to begin capturing CSV data.", "ok");
   } catch (e) {
-    log(`Connect failed: ${e.message}`, "err");
-    showBanner(`Connect failed: ${e.message}`, "err");
+    log(`Pair failed: ${e.message}`, "err");
+    showBanner(`Pair failed: ${e.message}`, "err");
   }
 }
 
 function onSensorDisconnected(s) {
-  s.connected = false;
-  s.recording = false;
+  s.connected = false; s.recording = false;
   if (s.ui) {
-    s.ui.conn.textContent = "Disconnected";
-    s.ui.conn.classList.remove("on");
-    s.ui.rec.textContent = "Idle";
-    s.ui.rec.classList.remove("rec");
+    s.ui.conn.textContent = "Disconnected"; s.ui.conn.classList.remove("on");
+    s.ui.rec.textContent = "Idle"; s.ui.rec.classList.remove("rec");
   }
   log(`Disconnected: ${s.name} [${s.mac}]`, "err");
   updateGlobalUI();
 }
 
 async function disconnectSensor(s) {
-  try {
-    if (s.device && s.device.gatt && s.device.gatt.connected) {
-      s.device.gatt.disconnect();
-    }
-  } catch (_) {}
+  try { if (s.device && s.device.gatt && s.device.gatt.connected) s.device.gatt.disconnect(); } catch (_) {}
   sensors.delete(s.id);
   removeSensorUI(s);
   updateGlobalUI();
 }
 
 async function disconnectAll() {
-  for (const s of Array.from(sensors.values())) {
-    await disconnectSensor(s);
-  }
+  for (const s of Array.from(sensors.values())) await disconnectSensor(s);
   showBanner("All sensors disconnected.", "warn");
 }
 
@@ -835,14 +654,75 @@ async function broadcastCmd(cmd) {
   let sent = 0;
   for (const s of sensors.values()) {
     if (!s.ctrlChar) continue;
-    try {
-      await s.ctrlChar.writeValueWithoutResponse(new Uint8Array([cmd]));
-      sent++;
-    } catch (e) {
-      log(`[${s.mac}] Command failed: ${e.message}`, "err");
-    }
+    try { await s.ctrlChar.writeValueWithoutResponse(new Uint8Array([cmd])); sent++; }
+    catch (e) { log(`[${s.mac}] Command failed: ${e.message}`, "err"); }
   }
   log(`Sent command 0x${cmd.toString(16).padStart(2, "0")} to ${sent} sensor(s)`, "info");
+}
+
+// ============ WORKFLOW BUTTONS ============
+async function startRecording() {
+  if (!Array.from(sensors.values()).some(s => s.connected)) {
+    showBanner("Pair at least one sensor first.", "warn");
+    return;
+  }
+  csvRows = []; csvSensors = new Set(); // fresh buffer each recording session
+  updateBufferUI();
+  isRecordingGlobal = true;
+  el.recState.textContent = "Recording";
+  el.recPill.classList.add("recording");
+  el.recText.textContent = "Recording";
+  await broadcastCmd(CMD_START_REC);
+  log("Recording STARTED — CSV rows will accumulate in memory.", "ok");
+  showBanner("Recording started. Data is being captured to memory. Press 3. Stop Recording when done.", "ok");
+  updateGlobalUI();
+}
+
+async function stopRecording() {
+  isRecordingGlobal = false;
+  el.recState.textContent = "Stopped";
+  el.recPill.classList.remove("recording");
+  el.recText.textContent = "Idle";
+  await broadcastCmd(CMD_STOP_REC);
+  log(`Recording STOPPED — ${csvRows.length} rows in memory.`, "info");
+  showBanner(`Recording stopped. ${csvRows.length} CSV rows in memory. Press 4. Refresh Data to view, then 5. Download .csv.`, "ok");
+  updateGlobalUI();
+}
+
+function refreshData() {
+  // Recompute derived stats and redraw charts from the in-memory buffer.
+  updateBufferUI();
+  const bySensor = new Map();
+  for (const row of csvRows) {
+    const mac = row.split(",")[1];
+    bySensor.set(mac, (bySensor.get(mac) || 0) + 1);
+  }
+  const parts = [];
+  for (const [mac, n] of bySensor) parts.push(`${mac}: ${n}`);
+  el.bufSensors.textContent = parts.length ? parts.join(" | ") : "—";
+  for (const s of sensors.values()) renderSensorCharts(s);
+  log(`Refreshed: ${csvRows.length} rows across ${bySensor.size} sensor(s).`, "info");
+  showBanner(`Memory buffer refreshed: ${csvRows.length} rows across ${bySensor.size} sensor(s).`, "ok");
+}
+
+function downloadCsv() {
+  if (csvRows.length === 0) {
+    showBanner("No data in memory. Press 2. Start Recording, let it capture, then 3. Stop Recording before downloading.", "warn");
+    return;
+  }
+  const header = "timestamp_iso,sensor_mac,sensor_name,seq,dt_us,ax_g,ay_g,az_g,gx_dps,gy_dps,gz_dps,flags\n";
+  const blob = new Blob([header + csvRows.join("\n") + "\n"], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+  a.href = url;
+  a.download = `xiao_imu_${stamp}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  log(`Downloaded CSV: ${csvRows.length} rows, ${csvSensors.size} sensor(s).`, "ok");
+  showBanner(`CSV downloaded (${csvRows.length} rows).`, "ok");
 }
 
 // ============ GLOBAL UI ============
@@ -852,56 +732,53 @@ function updateGlobalUI() {
   el.sensorCount.textContent = connected.length;
   el.recCount.textContent = recording.length;
   el.connPill.classList.toggle("connected", connected.length > 0);
-  el.connText.textContent = connected.length === 0
-    ? "No sensors"
+  el.connText.textContent = connected.length === 0 ? "No sensors"
     : (connected.length === 1 ? "1 sensor" : connected.length + " sensors");
-  el.recPill.classList.toggle("recording", recording.length > 0);
-  el.recText.textContent = recording.length > 0 ? recording.length + " recording" : "Idle";
+  el.recPill.classList.toggle("recording", recording.length > 0 || isRecordingGlobal);
+  el.recText.textContent = (recording.length > 0 || isRecordingGlobal) ? "Recording" : "Idle";
 
-  const any = connected.length > 0;
-  el.btnDisconnect.disabled = !any;
-  [el.btnStart, el.btnStop, el.btnCal, el.btnReset, el.btnPing].forEach(b => b.disabled = !any);
-  el.btnCsvStart.disabled = !any || csvLogging;
-  el.btnCsvStop.disabled = !csvLogging;
-  el.btnCsvClear.disabled = csvRows.length === 0 && !csvLogging;
+  const anyConnected = connected.length > 0;
+  el.btnStartRec.disabled = !anyConnected || isRecordingGlobal;
+  el.btnStopRec.disabled = !isRecordingGlobal;
+  el.btnRefresh.disabled = !anyConnected && csvRows.length === 0;
+  el.btnDownload.disabled = csvRows.length === 0;
+  el.btnCal.disabled = !anyConnected;
+  el.btnReset.disabled = !anyConnected;
+  el.btnPing.disabled = !anyConnected;
+  el.btnDisconnectAll.disabled = !anyConnected;
+
+  updateBufferUI();
 }
 
-// ============ EVENT WIRING ============
-el.btnConnect.addEventListener("click", connectSensor);
-el.btnDisconnect.addEventListener("click", disconnectAll);
-
-el.btnStart.addEventListener("click", () => broadcastCmd(CMD_START_REC));
-el.btnStop.addEventListener("click", () => broadcastCmd(CMD_STOP_REC));
+// ============ WIRING ============
+el.btnPair.addEventListener("click", pairSensor);
+el.btnStartRec.addEventListener("click", startRecording);
+el.btnStopRec.addEventListener("click", stopRecording);
+el.btnRefresh.addEventListener("click", refreshData);
+el.btnDownload.addEventListener("click", downloadCsv);
 el.btnCal.addEventListener("click", () => broadcastCmd(CMD_CAL_GYRO));
 el.btnReset.addEventListener("click", () => broadcastCmd(CMD_RESET_DATA));
 el.btnPing.addEventListener("click", () => broadcastCmd(CMD_PING));
-
-el.btnCsvStart.addEventListener("click", startCsvLogging);
-el.btnCsvStop.addEventListener("click", stopCsvLogging);
-el.btnCsvClear.addEventListener("click", clearCsvBuffer);
-
+el.btnDisconnectAll.addEventListener("click", disconnectAll);
 el.btnTheme.addEventListener("click", () => {
   document.body.classList.toggle("dark");
   el.btnTheme.textContent = document.body.classList.contains("dark") ? "Light mode" : "Dark mode";
   for (const s of sensors.values()) renderSensorCharts(s);
 });
 
-// Redraw charts on resize
 let resizeTimer = null;
 window.addEventListener("resize", () => {
   clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(() => {
-    for (const s of sensors.values()) renderSensorCharts(s);
-  }, 150);
+  resizeTimer = setTimeout(() => { for (const s of sensors.values()) renderSensorCharts(s); }, 150);
 });
 
 // ============ INIT ============
 updateGlobalUI();
-log("Dashboard ready. Click 'Connect sensor' to pair a XIAO-IMU-200Hz.", "info");
+log("Dashboard ready. Press 1. Pair sensor to begin.", "info");
 if (!navigator.bluetooth) {
   showBanner("This browser does not support Web Bluetooth. Use Chrome or Edge over HTTPS or localhost.", "err");
 } else if (!window.isSecureContext) {
-  showBanner("Web Bluetooth requires a secure context. Serve this page via HTTPS or http://localhost.", "err");
+  showBanner("Web Bluetooth requires a secure context. Serve via HTTPS or http://localhost.", "err");
 }
 </script>
 </body>
